@@ -265,8 +265,8 @@ export default function Reports() {
     new Date().getFullYear(),
   ]);
   const [filterMode, setFilterMode] = useState("year"); // "year" | "custom"
-  const [customFrom, setCustomFrom] = useState(currentMonthKey);
-  const [customTo, setCustomTo] = useState(currentMonthKey);
+  const [customFrom, setCustomFrom] = useState(() => currentMonthKey());
+  const [customTo, setCustomTo] = useState(() => currentMonthKey());
   const [chartView, setChartView] = useState("all");
   const [rankView, setRankView] = useState("revenue");
   // Daily breakdown state — multi-month comparison

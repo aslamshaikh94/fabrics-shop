@@ -39,7 +39,7 @@ const ALL_SALE_COLUMNS = [
   { key: "total",     label: "Total" },
   { key: "paid",      label: "Paid" },
   { key: "margin",    label: "Margin" },
-  { key: "discExtra", label: "Disc./Extra" },
+  { key: "discExtra", label: "Disc." },
   { key: "remaining", label: "Remaining" },
   { key: "type",      label: "Type" },
   { key: "actions",   label: "Actions" },
@@ -840,7 +840,7 @@ export default function Sales() {
                 {col("total")     && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Total</th>}
                 {col("paid")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Paid</th>}
                 {col("margin") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Margin</th>}
-                {col("discExtra") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Disc./Extra</th>}
+                {col("discExtra") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Disc.</th>}
                 {col("remaining") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Remaining</th>}
                 {col("type")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Type</th>}
                 {col("actions") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Actions</th>}
@@ -901,30 +901,9 @@ export default function Sales() {
                   )}
                   {col("discExtra") && (
                     <td className="px-4 py-3 text-right text-sm">
-                      {(() => {
-                        const netTotal = group.total_amount - group.discount_amount;
-                        const extraPaid = group.paid_amount - netTotal;
-                        const hasDiscount = group.discount_amount > 0;
-                        const hasExtra = extraPaid > 0.005;
-                        if (!hasDiscount && !hasExtra)
-                          return <span className="text-gray-300">—</span>;
-                        // Show the discount AND any over-collection together —
-                        // the plus must never hide the minus.
-                        return (
-                          <span className="flex items-center justify-end gap-1">
-                            {hasDiscount && (
-                              <span className="font-medium text-primary-600">
-                                -₹{formatNumber2(group.discount_amount)}
-                              </span>
-                            )}
-                            {hasExtra && (
-                              <span className="font-medium text-accent-600">
-                                +₹{formatNumber2(extraPaid)}
-                              </span>
-                            )}
-                          </span>
-                        );
-                      })()}
+                      {group.discount_amount > 0
+                        ? <span className="font-medium text-primary-600">-₹{formatNumber2(group.discount_amount)}</span>
+                        : <span className="text-gray-300">—</span>}
                     </td>
                   )}
                   {col("remaining") && (

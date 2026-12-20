@@ -460,11 +460,6 @@ export default function Fabrics() {
     [filtered, page],
   );
 
-  const lowStock = useMemo(
-    () => fabrics.filter((f) => f.available_meters < 2),
-    [fabrics],
-  );
-
   if (loading) {
     return <LoadingSpinner className="h-64" />;
   }
@@ -507,25 +502,6 @@ export default function Fabrics() {
           </button>
         </div>
       </div>
-
-      {lowStock.length > 0 && (
-        <div className="bg-warning-50 border border-warning-200 rounded-lg p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-warning-600 mt-0.5" />
-            <div>
-              <p className="font-medium text-warning-800">Low Stock Alert</p>
-              <p className="text-sm text-warning-700 mt-1">
-                {lowStock
-                  .map(
-                    (f) =>
-                      `${f.name} (${formatMeters(f.available_meters)}m)`,
-                  )
-                  .join(", ")}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="flex flex-col sm:flex-row gap-4">
         <SearchInput

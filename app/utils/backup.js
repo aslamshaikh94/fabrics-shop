@@ -773,10 +773,6 @@ export async function restoreBackup(backup, options = {}) {
       for (let i = 0; i < purchasesData.length; i += batchSize) {
         const batch = purchasesData.slice(i, i + batchSize);
         for (const purchase of batch) {
-          const remaining = Math.max(
-            (purchase.total_amount || 0) - (purchase.paid_amount || 0),
-            0,
-          );
           const { error: updateError } = await supabase
             .from("purchases")
             .update({
