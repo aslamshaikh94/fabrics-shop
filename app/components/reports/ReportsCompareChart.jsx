@@ -15,12 +15,14 @@ import {
   Cell,
 } from "recharts";
 import { formatINRMasked } from "../../utils/formatters";
+import { currentMonthKey } from "../../utils/periods";
 
 /**
  * Month-over-month comparison chart.
  *
- * - mode="daily"   → one line per selected month, X axis = day of month (1..31).
- * - mode="monthly" → one bar per selected month, X axis = month label.
+ * - mode="daily"      → daily value per selected month, X axis = day of month.
+ * - mode="cumulative" → running total per selected month, X axis = day of month.
+ * - mode="monthly"    → one bar per selected month, X axis = month label.
  *
  * `metric` picks the value plotted ("sales" | "profit"). Each series carries
  * its own stable color so the chart legend, tooltip and the side tables all
@@ -90,10 +92,23 @@ export default function ReportsCompareChart({
 
   // ── Daily view: one line per month, X axis = day of month ──
   const maxDay = Math.max(...active.map((s) => s.data.length), 0);
+  const thisMonth = currentMonthKey();
+  const currentDay = new Date().getDate();
   const rows = Array.from({ length: maxDay }, (_, i) => {
     const row = { day: i + 1 };
     active.forEach((s) => {
-      row[s.monthKey] = s.data[i] ? s.data[i][metric] || 0 : null;
+      if (mode === "cumulative" && s.monthKey === thisMonth && i + 1 > currentDay) {
+        row[s.monthKey] = null;
+        return;
+      }
+      row[s.monthKey] =
+        mode === "cumulative"
+          ? s.data
+              .slice(0, i + 1)
+              .reduce((sum, day) => sum + (day[metric] || 0), 0)
+          : s.data[i]
+            ? s.data[i][metric] || 0
+            : null;
     });
     return row;
   });
@@ -127,7 +142,7 @@ export default function ReportsCompareChart({
             stroke={s.color}
             strokeWidth={2}
             dot={isNarrow ? false : { r: 2 }}
-            connectNulls
+            connectNulls={mode !== "cumulative"}
           />
         ))}
       </LineChart>

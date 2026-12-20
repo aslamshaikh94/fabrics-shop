@@ -732,6 +732,41 @@ export default function Reports() {
     [alerts],
   );
 
+  const dailyGrowth = useMemo(() => {
+    const months = [...dailySeries].sort((a, b) =>
+      a.monthKey.localeCompare(b.monthKey),
+    );
+    if (months.length < 2) return null;
+
+    const latest = months[months.length - 1];
+    const previous = months[months.length - 2];
+    const daysToCompare = Math.min(
+      latest.monthKey === currentMonthKey()
+        ? currentDayOfMonth
+        : latest.data.length,
+      latest.data.length,
+      previous.data.length,
+    );
+    const sumThroughDay = (series) =>
+      series.data
+        .slice(0, Math.min(daysToCompare, series.data.length))
+        .reduce((sum, day) => sum + day.sales, 0);
+    const latestSales = sumThroughDay(latest);
+    const previousSales = sumThroughDay(previous);
+
+    return {
+      latestLabel: latest.label,
+      previousLabel: previous.label,
+      daysToCompare,
+      latestSales,
+      previousSales,
+      change:
+        previousSales > 0
+          ? ((latestSales - previousSales) / previousSales) * 100
+          : null,
+    };
+  }, [dailySeries]);
+
   // ── Stock tab aggregates (lifetime snapshot from fabrics + all-time sales) ──
   // All values are at each fabric's BUYING PRICE, so they reconcile exactly:
   //   Bought = Sold + In-Stock
@@ -1280,7 +1315,48 @@ export default function Reports() {
                 })()}
               </div>
 
-              {/* Comparison Chart */}
+              {/* Cumulative sales growth chart */}
+              <div className="card p-3 sm:p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+                  <div>
+                    <h2 className="font-semibold text-gray-900">
+                      Cumulative Sales Growth
+                    </h2>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Running sales total by day, compared across selected months
+                    </p>
+                  </div>
+                  {dailyGrowth && (
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">
+                        {dailyGrowth.latestLabel} vs {dailyGrowth.previousLabel}
+                        {" · "}first {dailyGrowth.daysToCompare} days
+                      </p>
+                      <p
+                        className={`text-sm font-semibold ${
+                          dailyGrowth.change === null
+                            ? "text-gray-500"
+                            : dailyGrowth.change >= 0
+                              ? "text-green-600"
+                              : "text-red-500"
+                        }`}
+                      >
+                        {dailyGrowth.change === null
+                          ? `${formatINRMasked(dailyGrowth.latestSales, showAmount)} vs ${formatINRMasked(dailyGrowth.previousSales, showAmount)}`
+                          : `${dailyGrowth.change >= 0 ? "+" : ""}${dailyGrowth.change.toFixed(1)}%`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <ReportsCompareChart
+                  series={dailySeries}
+                  mode="cumulative"
+                  metric="sales"
+                  showAmount={showAmount}
+                />
+              </div>
+
+              {/* Existing daily/monthly comparison chart */}
               <div className="card p-3 sm:p-4">
                 <h2 className="font-semibold text-gray-900 mb-4">
                   {compareMode === "daily" ? "Daily" : "Monthly"}{" "}

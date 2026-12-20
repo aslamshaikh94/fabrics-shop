@@ -353,25 +353,39 @@ export default function Sales() {
   }, [dateFilter, customRange, dateFrom, dateTo]);
 
   const filteredSales = useMemo(
-    () =>
-      sales.filter((s) => {
-        const term = searchTerm.toLowerCase();
-        const c = s.customer?.name?.toLowerCase() || "";
-        const n = s.notes?.toLowerCase() || "";
-        const f = s.fabric_name?.toLowerCase() || "";
-        const cust = s.customer_name?.toLowerCase() || "";
+    () => {
+      const term = searchTerm.trim().toLowerCase();
+      const matchingGroups = term
+        ? new Set(
+            sales
+              .filter((sale) => {
+                const customer = sale.customer?.name?.toLowerCase() || "";
+                const notes = sale.notes?.toLowerCase() || "";
+                const fabric = sale.fabric_name?.toLowerCase() || "";
+                const customerName = sale.customer_name?.toLowerCase() || "";
+                return (
+                  customer.includes(term) ||
+                  notes.includes(term) ||
+                  fabric.includes(term) ||
+                  customerName.includes(term)
+                );
+              })
+              .map((sale) => sale.sale_group_id || sale.id),
+          )
+        : null;
+
+      return sales.filter((sale) => {
+        const groupKey = sale.sale_group_id || sale.id;
         const efFrom = effectiveDateRange.dateFrom;
         const efTo = effectiveDateRange.dateTo;
         return (
-          (c.includes(term) ||
-            n.includes(term) ||
-            f.includes(term) ||
-            cust.includes(term)) &&
-          (filterType === "all" || s.payment_type === filterType) &&
-          (!efFrom || s.sale_date >= efFrom) &&
-          (!efTo || s.sale_date <= efTo)
+          (!matchingGroups || matchingGroups.has(groupKey)) &&
+          (filterType === "all" || sale.payment_type === filterType) &&
+          (!efFrom || sale.sale_date >= efFrom) &&
+          (!efTo || sale.sale_date <= efTo)
         );
-      }),
+      });
+    },
     [sales, searchTerm, filterType, effectiveDateRange],
   );
 
@@ -537,7 +551,10 @@ export default function Sales() {
       <div className="flex flex-col sm:flex-row gap-4">
         <SearchInput
           value={searchTerm}
-          onChange={setSearchTerm}
+          onChange={(value) => {
+            setSearchTerm(value);
+            setPage(1);
+          }}
           placeholder="Search by customer or fabric..."
         />
         <select
