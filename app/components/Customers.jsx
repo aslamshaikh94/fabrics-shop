@@ -37,7 +37,6 @@ const ALL_COLUMNS = [
   { key: "address", label: "Address" },
   { key: "notes", label: "Notes" },
   { key: "balance", label: "Balance" },
-  { key: "actions", label: "Actions" },
 ];
 
 const DEFAULT_VISIBLE = new Set([
@@ -46,7 +45,6 @@ const DEFAULT_VISIBLE = new Set([
   "address",
   "notes",
   "balance",
-  "actions",
 ]);
 
 const emptyForm = { name: "", phone: "", address: "", notes: "" };
@@ -294,11 +292,9 @@ export default function Customers() {
                     Balance
                   </th>
                 )}
-                {col("actions") && (
-                  <th className="text-right px-4 py-3 font-semibold text-gray-600">
-                    Actions
-                  </th>
-                )}
+                <th className="text-right px-4 py-3 font-semibold text-gray-600">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -366,40 +362,44 @@ export default function Customers() {
                       </span>
                     </td>
                   )}
-                  {col("actions") && (
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={() => setLedgerCustomer(customer)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-gray-500 hover:bg-primary-50 hover:text-primary-600"
+                        title="View Ledger"
+                        aria-label={`View ledger for ${customer.name}`}
+                      >
+                        <BookOpen className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleEdit(customer)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                        aria-label={`Edit ${customer.name}`}
+                        title={`Edit ${customer.name}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      {customer.current_balance > 0 && (
                         <button
-                          onClick={() => setLedgerCustomer(customer)}
-                          className="p-1.5 hover:bg-primary-50 rounded-lg text-gray-500 hover:text-primary-600"
-                          title="View Ledger"
+                          onClick={() => handleWhatsApp(customer)}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-gray-500 hover:bg-green-50 hover:text-green-600"
+                          title="Send WhatsApp reminder"
+                          aria-label={`Send payment reminder to ${customer.name}`}
                         >
-                          <BookOpen className="w-4 h-4" />
+                          <MessageCircle className="w-4 h-4" />
                         </button>
-                        <button
-                          onClick={() => handleEdit(customer)}
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 hover:text-gray-700"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        {customer.current_balance > 0 && (
-                          <button
-                            onClick={() => handleWhatsApp(customer)}
-                            className="p-1.5 hover:bg-green-50 rounded-lg text-gray-500 hover:text-green-600"
-                            title="Send WhatsApp reminder"
-                          >
-                            <MessageCircle className="w-4 h-4" />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => setConfirmDelete(customer.id)}
-                          className="p-1.5 hover:bg-red-50 rounded-lg text-gray-500 hover:text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+                      )}
+                      <button
+                        onClick={() => setConfirmDelete(customer.id)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Delete ${customer.name}`}
+                        title={`Delete ${customer.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -424,7 +424,7 @@ export default function Customers() {
 
       {confirmDelete && (
         <ConfirmModal
-          message="This will permanently delete the customer."
+          message="This permanently deletes the customer record. Existing sales will remain, but they will no longer be linked to this customer."
           onConfirm={() => handleDelete(confirmDelete)}
           onCancel={() => setConfirmDelete(null)}
         />

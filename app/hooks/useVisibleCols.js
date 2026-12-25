@@ -9,15 +9,22 @@ import { useState, useEffect } from "react";
  *
  * `defaultCols` must be a module-level (stable) Set/array.
  */
-export function useVisibleCols(storageKey, defaultCols) {
+export function useVisibleCols(storageKey, defaultCols, transformInitialCols) {
   const [visibleCols, setVisibleCols] = useState(() => {
+    const transform = (columns) => {
+      const next = new Set(columns);
+      return transformInitialCols
+        ? transformInitialCols(next, storageKey)
+        : next;
+    };
+
     try {
       const saved = localStorage.getItem(storageKey);
-      if (saved) return new Set(JSON.parse(saved));
+      if (saved) return transform(JSON.parse(saved));
     } catch {
       // Corrupt/invalid saved prefs — fall back to defaults below.
     }
-    return new Set(defaultCols);
+    return transform(defaultCols);
   });
 
   useEffect(() => {

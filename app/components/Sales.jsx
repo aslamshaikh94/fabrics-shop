@@ -11,6 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { validatePayment, hasErrors } from "../utils/validators";
+import { netSaleAmount } from "../utils/periods";
+import { fetchAllRows } from "../utils/pagedQuery";
 import ConfirmModal from "./ConfirmModal";
 import { useToast } from "./Toast";
 import ColumnPicker from "./shared/ColumnPicker";
@@ -31,21 +33,44 @@ const SaleDetailsModal = dynamic(() => import("./SaleDetailsModal"), {
 
 const PAGE_SIZE = 10;
 
+function fetchAllSalePaymentRows() {
+  return fetchAllRows((from, to) =>
+    supabase
+      .from("sale_payments")
+      .select("id, sale_id, sale_group_id, amount, payment_date")
+      .order("id")
+      .range(from, to),
+  );
+}
+
 const ALL_SALE_COLUMNS = [
   { key: "customer",  label: "Customer" },
   { key: "date",      label: "Date" },
   { key: "items",     label: "Items" },
   { key: "mtrs",      label: "Mtrs" },
-  { key: "total",     label: "Total" },
-  { key: "paid",      label: "Paid" },
-  { key: "margin",    label: "Margin" },
+  { key: "subtotal",  label: "Subtotal" },
   { key: "discExtra", label: "Disc." },
+  { key: "total",     label: "Net Total" },
+  { key: "paid",      label: "Paid to Date" },
   { key: "remaining", label: "Remaining" },
+  { key: "margin",    label: "Margin" },
   { key: "type",      label: "Type" },
   { key: "actions",   label: "Actions" },
 ];
 
-const SALE_DEFAULT_VISIBLE = new Set(["customer", "date", "items", "mtrs", "total", "paid", "margin", "discExtra", "remaining", "type", "actions"]);
+const SALE_DEFAULT_VISIBLE = new Set(["customer", "date", "items", "mtrs", "subtotal", "total", "paid", "margin", "discExtra", "remaining", "type", "actions"]);
+
+function migrateSalesSubtotalColumn(columns, storageKey) {
+  if (typeof window === "undefined") return columns;
+
+  const migrationKey = `${storageKey}_subtotal_migrated`;
+  if (localStorage.getItem(migrationKey)) return columns;
+
+  const migrated = new Set([...columns, "subtotal"]);
+  localStorage.setItem(storageKey, JSON.stringify([...migrated]));
+  localStorage.setItem(migrationKey, "true");
+  return migrated;
+}
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "Cash" },
@@ -66,6 +91,8 @@ export default function Sales() {
   const [fabrics, setFabrics] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [partners, setPartners] = useState([]);
+  const [salePaymentRows, setSalePaymentRows] = useState([]);
+  const [paymentSummaryError, setPaymentSummaryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
@@ -85,6 +112,7 @@ export default function Sales() {
   const { visibleCols, setVisibleCols, toggleCol } = useVisibleCols(
     "sales_visible_cols",
     SALE_DEFAULT_VISIBLE,
+    migrateSalesSubtotalColumn,
   );
 
   const col = (key) => visibleCols.has(key);
@@ -117,6 +145,14 @@ export default function Sales() {
       setFabrics(fabricsRes.data || []);
       setAccounts(accountsRes.data || []);
       setPartners(partnersRes.data || []);
+      try {
+        setSalePaymentRows(await fetchAllSalePaymentRows());
+        setPaymentSummaryError("");
+      } catch (error) {
+        console.error("Error fetching sale payment totals:", error);
+        setSalePaymentRows([]);
+        setPaymentSummaryError("Collected total unavailable");
+      }
       return salesWithCustomer;
     } catch (error) {
       const message =
@@ -150,6 +186,14 @@ export default function Sales() {
       }));
       setSales(salesWithCustomer);
       setCustomers(customersRes.data || []);
+      try {
+        setSalePaymentRows(await fetchAllSalePaymentRows());
+        setPaymentSummaryError("");
+      } catch (error) {
+        console.error("Error fetching sale payment totals:", error);
+        setSalePaymentRows([]);
+        setPaymentSummaryError("Collected total unavailable");
+      }
       return salesWithCustomer;
     } catch (error) {
       console.error("Error fetching sales:", error?.message || error);
@@ -230,7 +274,7 @@ export default function Sales() {
   function adjustSelectedSaleBalances(delta) {
     setSelectedSale((prev) => {
       if (!prev) return prev;
-      const netTotal = Number(prev.total_amount) - (Number(prev.discount_amount) || 0);
+      const netTotal = netSaleAmount(prev);
       const newPaid = Math.max(
         Math.round(((Number(prev.paid_amount) || 0) + delta) * 100) / 100,
         0,
@@ -424,11 +468,11 @@ export default function Sales() {
     // Calculate group-level remaining and derive type from actual payment status
     Object.values(groups).forEach((group) => {
       group.remaining_amount = Math.max(
-        group.total_amount - group.discount_amount - group.paid_amount,
+        netSaleAmount(group) - group.paid_amount,
         0,
       );
       // Derive payment type from actual payment status
-      const netTotal = group.total_amount - group.discount_amount;
+      const netTotal = netSaleAmount(group);
       if (group.paid_amount <= 0) {
         group.payment_type = "credit";
       } else if (group.paid_amount >= netTotal) {
@@ -444,6 +488,61 @@ export default function Sales() {
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
   }, [filteredSales]);
+
+  const filteredTotals = useMemo(() => {
+    const selectedGroups = new Set(groupedArray.map((group) => group.id));
+    const groupBySaleId = new Map();
+    groupedArray.forEach((group) => {
+      group.items.forEach((item) => groupBySaleId.set(item.id, group.id));
+    });
+
+    const groupsWithGroupPayments = new Set(
+      salePaymentRows
+        .filter(
+          (payment) =>
+            payment.sale_group_id &&
+            selectedGroups.has(payment.sale_group_id),
+        )
+        .map((payment) => payment.sale_group_id),
+    );
+    const { dateFrom: paymentDateFrom, dateTo: paymentDateTo } =
+      effectiveDateRange;
+    const collected = salePaymentRows.reduce((sum, payment) => {
+      const groupId =
+        payment.sale_group_id || groupBySaleId.get(payment.sale_id);
+      if (!selectedGroups.has(groupId)) return sum;
+      if (
+        (paymentDateFrom && payment.payment_date < paymentDateFrom) ||
+        (paymentDateTo && payment.payment_date > paymentDateTo)
+      ) {
+        return sum;
+      }
+      if (!payment.sale_group_id && groupsWithGroupPayments.has(groupId)) {
+        return sum;
+      }
+      return sum + (Number(payment.amount) || 0);
+    }, 0);
+
+    return {
+      subtotal: groupedArray.reduce(
+        (sum, group) => sum + (Number(group.total_amount) || 0),
+        0,
+      ),
+      discount: groupedArray.reduce(
+        (sum, group) => sum + (Number(group.discount_amount) || 0),
+        0,
+      ),
+      netSales: groupedArray.reduce(
+        (sum, group) => sum + netSaleAmount(group),
+        0,
+      ),
+      collected,
+      remaining: groupedArray.reduce(
+        (sum, group) => sum + (Number(group.remaining_amount) || 0),
+        0,
+      ),
+    };
+  }, [groupedArray, salePaymentRows, effectiveDateRange]);
 
   const handleSaleUpdated = useCallback(async () => {
     const fresh = await fetchSales();
@@ -666,10 +765,10 @@ export default function Sales() {
               </p>
               <div className="flex justify-between mt-2 pt-2 border-t border-gray-200">
                 <span className="text-sm">
-                  Total:{" "}
+                  Net Total:{" "}
                   <span className="font-semibold">
                     ₹
-                    {formatNumber2(selectedSale.total_amount)}
+                    {formatNumber2(netSaleAmount(selectedSale))}
                   </span>
                 </span>
                 <span className="text-sm">
@@ -687,13 +786,6 @@ export default function Sales() {
                     <span className="font-semibold text-red-600">
                       -₹
                       {formatNumber2(selectedSale.discount_amount)}
-                    </span>
-                  </span>
-                  <span className="text-sm">
-                    Net (after discount):{" "}
-                    <span className="font-semibold">
-                      ₹
-                      {formatNumber2(selectedSale.total_amount - selectedSale.discount_amount)}
                     </span>
                   </span>
                 </div>
@@ -844,8 +936,183 @@ export default function Sales() {
         </div>
       )}
 
+      {groupedArray.length > 0 && (
+        <section className="card p-3 sm:p-4" aria-label="Filtered sales totals">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-gray-700">
+              Filtered totals
+            </h2>
+            <span className="text-xs text-gray-500">
+              {groupedArray.length} sales
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {[
+              {
+                label: "Net Sales",
+                value: filteredTotals.netSales,
+                order: "order-1 sm:order-3",
+                emphasis: "font-semibold text-gray-900",
+              },
+              {
+                label: "Remaining",
+                value: filteredTotals.remaining,
+                order: "order-2 sm:order-5",
+                emphasis: "font-semibold text-warning-700",
+              },
+              {
+                label: "Subtotal",
+                value: filteredTotals.subtotal,
+                order: "order-3 sm:order-1",
+                emphasis: "font-medium text-gray-700",
+              },
+              {
+                label: "Discount",
+                value: filteredTotals.discount,
+                order: "order-4 sm:order-2",
+                emphasis: "font-medium text-primary-700",
+              },
+              {
+                label: "Collected",
+                value: filteredTotals.collected,
+                order: "order-5 sm:order-4",
+                emphasis: "font-medium text-accent-700",
+              },
+            ].map((metric) => (
+              <div
+                key={metric.label}
+                className={`rounded-lg bg-gray-50 px-3 py-2 ${metric.order}`}
+                title={
+                  metric.label === "Collected"
+                    ? "Payments received by payment date for the filtered sales"
+                    : undefined
+                }
+              >
+                <p className="text-xs text-gray-500">
+                  {metric.label}
+                  {metric.label === "Collected" && (
+                    <span className="ml-1">(payment date)</span>
+                  )}
+                </p>
+                <p className={`mt-1 text-sm ${metric.emphasis}`}>
+                  {metric.label === "Collected" && paymentSummaryError
+                    ? paymentSummaryError
+                    : `₹${formatNumber2(metric.value)}`}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Table */}
-      <div className="card overflow-hidden">
+      <div className="card overflow-hidden sm:hidden">
+        <div className="divide-y divide-gray-100">
+          {paginated.map((group) => (
+            <article key={group.id} className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-gray-900">
+                    {formatCustomerName(group)}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {formatDate(group.sale_date)} · {group.items.length} item
+                    {group.items.length === 1 ? "" : "s"} ·{" "}
+                    {group.items
+                      .reduce(
+                        (sum, item) => sum + (parseFloat(item.meters) || 0),
+                        0,
+                      )
+                      .toFixed(1)}
+                    m
+                  </p>
+                </div>
+                {col("type") && <PaymentBadge type={group.payment_type} />}
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                {col("subtotal") && (
+                  <div>
+                    <p className="text-xs text-gray-500">Subtotal</p>
+                    <p className="mt-0.5 text-sm text-gray-700">
+                      ₹{formatNumber2(group.total_amount)}
+                    </p>
+                  </div>
+                )}
+                {col("discExtra") && (
+                  <div>
+                    <p className="text-xs text-gray-500">Discount</p>
+                    <p className="mt-0.5 text-sm text-primary-700">
+                      -₹{formatNumber2(group.discount_amount)}
+                    </p>
+                  </div>
+                )}
+                {col("total") && (
+                  <div>
+                    <p className="text-xs text-gray-500">Net Total</p>
+                    <p className="mt-0.5 text-sm font-semibold text-gray-900">
+                      ₹{formatNumber2(netSaleAmount(group))}
+                    </p>
+                  </div>
+                )}
+                {col("paid") && (
+                  <div>
+                    <p className="text-xs text-gray-500">Paid to Date</p>
+                    <p className="mt-0.5 text-sm text-gray-700">
+                      ₹{formatNumber2(group.paid_amount)}
+                    </p>
+                  </div>
+                )}
+                {col("remaining") && (
+                  <div>
+                    <p className="text-xs text-gray-500">Remaining</p>
+                    <p
+                      className={`mt-0.5 text-sm font-semibold ${group.remaining_amount > 0 ? "text-warning-700" : "text-gray-500"}`}
+                    >
+                      ₹{formatNumber2(group.remaining_amount)}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-1 border-t border-gray-100 pt-2">
+                <button
+                  onClick={() => setSelectedGroupForDetails(group)}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
+                  title="View details"
+                  aria-label="View sale details"
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => handleViewPayments(group)}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-accent-50 hover:text-accent-600"
+                  title="View payments"
+                  aria-label="View sale payments"
+                >
+                  <CreditCard className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() =>
+                    setConfirmDelete({
+                      isGroup: true,
+                      groupId: group.id,
+                      saleIds: group.items.map((item) => item.id),
+                      itemCount: group.items.length,
+                    })
+                  }
+                  className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                  title="Delete sale"
+                  aria-label="Delete sale"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+      <div className="card hidden overflow-hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full" style={{ minWidth: "700px" }}>
             <thead className="bg-gray-50 border-b border-gray-200">
@@ -854,11 +1121,12 @@ export default function Sales() {
                 {col("date")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Date</th>}
                 {col("items")     && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Items</th>}
                 {col("mtrs")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Mtrs</th>}
-                {col("total")     && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Total</th>}
-                {col("paid")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Paid</th>}
-                {col("margin") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Margin</th>}
+                {col("subtotal")  && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right" title="Before discount">Subtotal</th>}
                 {col("discExtra") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Disc.</th>}
+                {col("total")     && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Net Total</th>}
+                {col("paid")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Paid to Date</th>}
                 {col("remaining") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Remaining</th>}
+                {col("margin") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Margin</th>}
                 {col("type")      && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Type</th>}
                 {col("actions") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Actions</th>}
               </tr>
@@ -897,23 +1165,9 @@ export default function Sales() {
                       {group.items.reduce((s, i) => s + (parseFloat(i.meters) || 0), 0).toFixed(1)}m
                     </td>
                   )}
-                  {col("total") && (
-                    <td className="px-4 py-3 text-right font-medium text-sm">
+                  {col("subtotal") && (
+                    <td className="px-4 py-3 text-right text-gray-600 text-sm">
                       ₹{formatNumber2(group.total_amount)}
-                    </td>
-                  )}
-                  {col("paid") && (
-                    <td className="px-4 py-3 text-right text-sm">
-                      <span className="font-medium">
-                        ₹{formatNumber2(group.paid_amount)}
-                      </span>
-                    </td>
-                  )}
-                  {col("margin") && (
-                    <td className="px-4 py-3 text-right text-sm">
-                      <span className="text-accent-600 font-medium">
-                        ₹{formatNumber2(group.margin)}
-                      </span>
                     </td>
                   )}
                   {col("discExtra") && (
@@ -923,10 +1177,29 @@ export default function Sales() {
                         : <span className="text-gray-300">—</span>}
                     </td>
                   )}
+                  {col("total") && (
+                    <td className="px-4 py-3 text-right font-medium text-sm">
+                      ₹{formatNumber2(netSaleAmount(group))}
+                    </td>
+                  )}
+                  {col("paid") && (
+                    <td className="px-4 py-3 text-right text-sm">
+                      <span className="font-medium">
+                        ₹{formatNumber2(group.paid_amount)}
+                      </span>
+                    </td>
+                  )}
                   {col("remaining") && (
                     <td className="px-4 py-3 text-right text-sm">
                       <span className={group.remaining_amount > 0 ? "text-warning-600 font-semibold" : "text-gray-500"}>
                         ₹{formatNumber2(group.remaining_amount)}
+                      </span>
+                    </td>
+                  )}
+                  {col("margin") && (
+                    <td className="px-4 py-3 text-right text-sm">
+                      <span className="text-accent-600 font-medium">
+                        ₹{formatNumber2(group.margin)}
                       </span>
                     </td>
                   )}

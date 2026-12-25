@@ -2,6 +2,7 @@
 import { useCallback } from "react";
 import { supabase } from "../lib/supabase";
 import { TrendingUp } from "lucide-react";
+import { netSaleAmount } from "../utils/periods";
 import AccountLedger from "./shared/AccountLedger";
 
 export default function CustomerLedger({ customer, onClose }) {
@@ -25,14 +26,20 @@ export default function CustomerLedger({ customer, onClose }) {
     const relatedPayments = (paymentsRes.data || []).filter(
       (p) => saleIds.includes(p.sale_id) || saleGroupIds.has(p.sale_group_id),
     );
-    return { entries: allSales, payments: relatedPayments };
+    return {
+      entries: allSales.map((sale) => ({
+        ...sale,
+        total_amount: netSaleAmount(sale),
+      })),
+      payments: relatedPayments,
+    };
   }, [customer.id]);
 
   return (
     <AccountLedger
       title={customer.name}
       subtitle="Customer Ledger"
-      totalLabel="Total Billed"
+      totalLabel="Net Billed"
       entryLabel="Sale"
       EntryIcon={TrendingUp}
       theme="primary"

@@ -329,9 +329,7 @@ export default function Reports() {
       const custMap = {};
       (custRes.data || []).forEach((s) => {
         const pending = Math.max(
-          (s.total_amount || 0) -
-            (s.discount_amount || 0) -
-            (s.paid_amount || 0),
+          netSaleAmount(s) - (s.paid_amount || 0),
           0,
         );
         if (pending <= 0) return;
@@ -690,7 +688,7 @@ export default function Reports() {
         if (!bucket) return;
         const dayIdx = Number(parts[2].slice(0, 2)) - 1;
         if (dayIdx >= 0 && dayIdx < bucket.length) {
-          bucket[dayIdx].sales += (s.total_amount || 0) - (s.discount_amount || 0);
+          bucket[dayIdx].sales += netSaleAmount(s);
           bucket[dayIdx].profit += s.margin || 0;
           bucket[dayIdx].count += 1;
         }

@@ -80,15 +80,51 @@ export default function SaleForm({
   const [accounts, setAccounts] = useState([]);
 
   useEffect(() => {
-    if (open) {
-      supabase
-        .from("partners")
-        .select("id,name")
-        .eq("is_active", true)
-        .order("name")
-        .then(({ data }) => setAccounts(data || []));
+    if (!open) return;
+    let cancelled = false;
+
+    async function loadAccounts() {
+      try {
+        const { data, error } = await supabase
+          .from("partners")
+          .select("id,name")
+          .eq("is_active", true)
+          .order("name");
+        if (error) throw error;
+        if (cancelled) return;
+
+        const fetchedAccounts = data || [];
+        const preferredAccount = fetchedAccounts.find(
+          (account) => account.name?.trim().toLowerCase().startsWith("riyaz"),
+        );
+        const activeAccounts = preferredAccount
+          ? [
+              preferredAccount,
+              ...fetchedAccounts.filter(
+                (account) => account.id !== preferredAccount.id,
+              ),
+            ]
+          : fetchedAccounts;
+        setAccounts(activeAccounts);
+        if (!initialEditingId && activeAccounts.length > 0) {
+          setFormData((current) =>
+            current.partner_id
+              ? current
+              : { ...current, partner_id: activeAccounts[0].id },
+          );
+        }
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error loading sale accounts:", error);
+        toast(`Failed to load sale accounts: ${error.message || error}`, "error");
+      }
     }
-  }, [open]);
+
+    loadAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, initialEditingId, toast]);
 
   useEffect(() => {
     setEditingId(initialEditingId);

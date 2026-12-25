@@ -22,6 +22,7 @@ import FileUpload from "./FileUpload";
 import { useToast } from "./Toast";
 import { formatCustomerName, formatDateShort, formatNumber2 } from "../utils/formatters";
 import PaymentBadge from "./shared/PaymentBadge";
+import { netSaleAmount } from "../utils/periods";
 
 
 const EMPTY_EDIT_ITEM = {
@@ -165,9 +166,13 @@ export default function SaleDetailsModal({
 
       // Auto-derive payment_type from initial_payment
       const initialPay = parseFloat(editGroupFields.initial_payment) || 0;
-      const totalNet =
-        group.items.reduce((s, i) => s + (parseFloat(i.total_amount) || 0), 0) -
-        discountAmount;
+      const totalNet = netSaleAmount({
+        total_amount: group.items.reduce(
+          (sum, item) => sum + (parseFloat(item.total_amount) || 0),
+          0,
+        ),
+        discount_amount: discountAmount,
+      });
       const derivedPaymentType =
         initialPay <= 0
           ? "credit"
@@ -431,10 +436,10 @@ export default function SaleDetailsModal({
             </p>
             <div className="flex justify-between text-xs text-gray-600">
               <span>
-                Total:{" "}
+                Net Total:{" "}
                 <span className="font-semibold">
                   ₹
-                  {formatNumber2(group.total_amount)}
+                  {formatNumber2(netSaleAmount(group))}
                 </span>
               </span>
               <span>
@@ -498,13 +503,11 @@ export default function SaleDetailsModal({
             {group.items.map((item, idx) => {
               const m = parseFloat(item.meters) || 0;
               const ppm = parseFloat(item.price_per_meter) || 0;
-              const cpm = parseFloat(item.cost_price_per_meter) || 0;
               const computedTotal = m * ppm;
-              const computedMargin = Math.max(m * (ppm - cpm), 0);
               return (
                 <div
                   key={item.id}
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-sm bg-white"
+                  className="border border-gray-200 rounded-lg p-3 sm:p-4 hover:shadow-sm bg-white"
                 >
                   {editingItemId === item.id ? (
                     <div className="space-y-3">
@@ -577,16 +580,16 @@ export default function SaleDetailsModal({
                     </div>
                   ) : (
                     <>
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
+                      <div className="flex justify-between items-start gap-2 mb-3">
+                        <div className="min-w-0">
                           <p className="text-xs text-gray-500 uppercase font-bold mb-0.5">
                             Item {idx + 1}
                           </p>
-                          <p className="font-semibold text-gray-900">
+                          <p className="font-semibold text-gray-900 break-words">
                             {item.fabric_name || "N/A"}
                           </p>
                         </div>
-                        <div className="flex gap-1">
+                        <div className="flex shrink-0 gap-1">
                           <button
                             onClick={() => {
                               const n = item.fabric_name || "";
@@ -616,37 +619,37 @@ export default function SaleDetailsModal({
                           )}
                         </div>
                       </div>
-                      <div className="grid grid-cols-5 gap-3 text-sm">
-                        <div>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-3 text-sm">
+                        <div className="min-w-0">
                           <p className="text-xs text-gray-500 mb-1">Meters</p>
                           <p className="font-semibold">{item.meters}m</p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-xs text-gray-500 mb-1">Buy/M</p>
                           <p className="font-semibold">
                             ₹
                             {formatNumber2(item.cost_price_per_meter)}
                           </p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-xs text-gray-500 mb-1">Price/M</p>
                           <p className="font-semibold">
                             ₹
                             {formatNumber2(item.price_per_meter)}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1">Total</p>
+                        <div className="min-w-0">
+                          <p className="text-xs text-gray-500 mb-1">Subtotal</p>
                           <p className="font-semibold">
                             ₹
                             {formatNumber2(computedTotal)}
                           </p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-xs text-gray-500 mb-1">Margin</p>
                           <p className="font-semibold text-accent-600">
                             ₹
-                            {formatNumber2(computedMargin)}
+                            {formatNumber2(parseFloat(item.margin) || 0)}
                           </p>
                         </div>
                       </div>
@@ -673,11 +676,11 @@ export default function SaleDetailsModal({
             </div>
             <div>
               <p className="text-xs text-gray-600 uppercase font-semibold mb-1">
-                Total Amount
+                Net Sale Amount
               </p>
               <p className="text-xl font-bold">
                 ₹
-                {formatNumber2(group.total_amount)}
+                {formatNumber2(netSaleAmount(group))}
               </p>
             </div>
             <div>
@@ -686,7 +689,7 @@ export default function SaleDetailsModal({
               </p>
               <p className="text-xl font-bold text-accent-600">
                 ₹
-                {formatNumber2(group.items.reduce((s, i) => s + Math.max((parseFloat(i.meters) || 0) * ((parseFloat(i.price_per_meter) || 0) - (parseFloat(i.cost_price_per_meter) || 0)), 0), 0))}
+                {formatNumber2(group.items.reduce((sum, item) => sum + (parseFloat(item.margin) || 0), 0))}
               </p>
             </div>
             <div>
@@ -733,10 +736,10 @@ export default function SaleDetailsModal({
             </span>
             <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs text-blue-800 space-y-1">
               <div className="flex justify-between">
-                <span>Total Sale Amount</span>
+                <span>Net Sale Amount</span>
                 <span className="font-semibold">
                   ₹
-                  {formatNumber2(group.total_amount)}
+                  {formatNumber2(netSaleAmount(group))}
                 </span>
               </div>
               <div className="flex justify-between text-green-700">

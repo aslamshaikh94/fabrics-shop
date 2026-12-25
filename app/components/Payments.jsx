@@ -39,6 +39,7 @@ import {
   getPrimaryAccountPartner,
 } from "../utils/cashAccount";
 import { calculateAccountBalances } from "../utils/accountBalances";
+import { netSaleAmount } from "../utils/periods";
 
 const PAGE_SIZE = 10;
 
@@ -288,12 +289,9 @@ export default function Payments({
           "Walk-in";
         if (!custMap[name])
           custMap[name] = { name, total: 0, paid: 0, pending: 0 };
-        custMap[name].total += s.total_amount || 0;
+        custMap[name].total += netSaleAmount(s);
         custMap[name].paid += s.paid_amount || 0;
-        custMap[name].pending += Math.max(
-          (s.total_amount || 0) - (s.paid_amount || 0),
-          0,
-        );
+        custMap[name].pending += s.remaining_amount || 0;
       });
       setCustomerSummary(
         Object.values(custMap).sort((a, b) => b.pending - a.pending),
@@ -339,10 +337,7 @@ export default function Payments({
         const net = salesRows
           .filter((s) => (s.sale_group_id || s.id) === groupKey)
           .reduce(
-            (sum, s) =>
-              sum +
-              (Number(s.total_amount) || 0) -
-              (Number(s.discount_amount) || 0),
+            (sum, s) => sum + netSaleAmount(s),
             0,
           );
         const otherPaid = salePayments
@@ -1534,7 +1529,7 @@ export default function Payments({
                     Customer
                   </th>
                   <th className="text-right px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Total Billed
+                    Net Billed
                   </th>
                   <th className="text-right px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Paid

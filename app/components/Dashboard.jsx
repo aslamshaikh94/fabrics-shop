@@ -31,6 +31,43 @@ import {
 } from "lucide-react";
 import { useShowAmount } from "./ShowAmountProvider";
 
+function TrendSparkline({ values, label, className }) {
+  const points = values.map(Number).filter(Number.isFinite);
+  if (points.length < 2 || points.every((value) => value === 0)) return null;
+
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min;
+  const coords = points.map((value, index) => ({
+    x: 2 + (index / (points.length - 1)) * 96,
+    y: range === 0 ? 16 : 28 - ((value - min) / range) * 24,
+  }));
+  const linePath = coords
+    .map(({ x, y }, index) => `${index === 0 ? "M" : "L"}${x},${y}`)
+    .join(" ");
+  const areaPath = `${linePath} L ${coords.at(-1).x},32 L ${coords[0].x},32 Z`;
+
+  return (
+    <svg
+      viewBox="0 0 100 32"
+      className={className}
+      role="img"
+      aria-label={label}
+      preserveAspectRatio="none"
+    >
+      <path d={areaPath} fill="currentColor" fillOpacity="0.12" />
+      <path
+        d={linePath}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { showAmount } = useShowAmount();
   const [stats, setStats] = useState({
@@ -53,6 +90,12 @@ export default function Dashboard() {
     inventoryValue: 0,
   });
   const [changes, setChanges] = useState({});
+  const [monthlyTrends, setMonthlyTrends] = useState({
+    sales: [],
+    profit: [],
+    collected: [],
+    toCollect: [],
+  });
   const [recentSales, setRecentSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -106,8 +149,8 @@ export default function Dashboard() {
         fetchAllRowsTolerant(
           "sales:all",
           "sales",
-          "total_amount, remaining_amount, meters, fabric_id, fabric_name",
-          "total_amount, remaining_amount, meters, fabric_name",
+          "sale_date, total_amount, remaining_amount, margin, discount_amount, meters, fabric_id, fabric_name",
+          "sale_date, total_amount, remaining_amount, margin, discount_amount, meters, fabric_name",
         ),
         fetchAllRows((from, to) =>
           supabase
@@ -157,7 +200,7 @@ export default function Dashboard() {
         supabase
           .from("sales")
           .select(
-            "id, sale_date, total_amount, notes, fabric_name, customer_id, customer_name, sale_group_id, created_at",
+            "id, sale_date, total_amount, discount_amount, notes, fabric_name, customer_id, customer_name, sale_group_id, created_at",
           )
           .order("sale_date", { ascending: false })
           .order("created_at", { ascending: false })
@@ -360,6 +403,35 @@ export default function Dashboard() {
           },
       });
 
+      const trendMonthKeys = Array.from({ length: 6 }, (_, index) =>
+        monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 5 + index, 1)),
+      );
+      const trendByMonth = new Map(
+        trendMonthKeys.map((key) => [
+          key,
+          { sales: 0, profit: 0, collected: 0, toCollect: 0 },
+        ]),
+      );
+      (salesRes || []).forEach((sale) => {
+        if (!sale.sale_date) return;
+        const trend = trendByMonth.get(monthKeyOf(sale.sale_date));
+        if (!trend) return;
+        trend.sales += netSaleAmount(sale);
+        trend.profit += Number(sale.margin) || 0;
+        trend.toCollect += Number(sale.remaining_amount) || 0;
+      });
+      (salePayments || []).forEach((payment) => {
+        if (!payment.payment_date) return;
+        const trend = trendByMonth.get(monthKeyOf(payment.payment_date));
+        if (trend) trend.collected += Number(payment.amount) || 0;
+      });
+      setMonthlyTrends({
+        sales: trendMonthKeys.map((key) => trendByMonth.get(key).sales),
+        profit: trendMonthKeys.map((key) => trendByMonth.get(key).profit),
+        collected: trendMonthKeys.map((key) => trendByMonth.get(key).collected),
+        toCollect: trendMonthKeys.map((key) => trendByMonth.get(key).toCollect),
+      });
+
       // Set initial period stats to current month
       setPeriodStats({
         sales: currSales,
@@ -389,7 +461,7 @@ export default function Dashboard() {
           };
         }
         groups[key].items.push(sale);
-        groups[key].total_amount += sale.total_amount || 0;
+        groups[key].total_amount += netSaleAmount(sale);
         if (sale.fabric_name) groups[key].firstFabricName = sale.fabric_name;
         if (sale.created_at > groups[key].createdAt) {
           groups[key].createdAt = sale.created_at;
@@ -548,6 +620,9 @@ export default function Dashboard() {
             title: `${monthName} Sales`,
             value: stats.thisMonthSales,
             change: changes.sales,
+            trend: monthlyTrends.sales,
+            trendColor: "text-blue-500",
+            trendLabel: "Net sales over the last six months",
             icon: TrendingUp,
             iconBg: "bg-blue-500",
             valueBg: "text-gray-900",
@@ -556,6 +631,9 @@ export default function Dashboard() {
             title: `${monthName} Profit`,
             value: stats.thisMonthProfit,
             change: changes.profit,
+            trend: monthlyTrends.profit,
+            trendColor: "text-green-500",
+            trendLabel: "Gross profit over the last six months",
             icon: DollarSign,
             iconBg: "bg-green-500",
             valueBg: "text-green-700",
@@ -564,6 +642,9 @@ export default function Dashboard() {
             title: `${monthName} Collected`,
             value: stats.thisMonthCollected,
             change: changes.collected,
+            trend: monthlyTrends.collected,
+            trendColor: "text-emerald-500",
+            trendLabel: "Payments received over the last six months",
             icon: Receipt,
             iconBg: "bg-green-500",
             valueBg: "text-green-600",
@@ -573,6 +654,10 @@ export default function Dashboard() {
             title: `${monthName} To Collect`,
             value: stats.thisMonthToCollect,
             change: changes.toCollect,
+            trend: monthlyTrends.toCollect,
+            trendColor: "text-purple-500",
+            trendLabel:
+              "Current outstanding balances for sales made in the last six months",
             icon: CreditCard,
             iconBg: "bg-purple-500",
             valueBg: "text-purple-600",
@@ -590,9 +675,21 @@ export default function Dashboard() {
                   <Icon className="w-3.5 h-3.5 text-white" />
                 </div>
               </div>
-              <p className={`text-xl font-bold ${card.valueBg}`}>
-                {formatINRMasked(card.value, showAmount)}
-              </p>
+              <div className="flex items-end justify-between gap-2">
+                <p className={`text-xl font-bold ${card.valueBg}`}>
+                  {formatINRMasked(card.value, showAmount)}
+                </p>
+                <TrendSparkline
+                  values={card.trend}
+                  label={card.trendLabel}
+                  className={`hidden h-8 w-16 shrink-0 sm:block xl:w-24 ${card.trendColor}`}
+                />
+              </div>
+              <TrendSparkline
+                values={card.trend}
+                label={card.trendLabel}
+                className={`mt-2 h-6 w-full sm:hidden ${card.trendColor}`}
+              />
               {card.change && (
                 <p
                   className={`text-xs mt-1 flex items-center gap-0.5 ${card.change.good ? "text-green-600" : "text-red-500"}`}
