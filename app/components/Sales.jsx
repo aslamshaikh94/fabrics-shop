@@ -1068,115 +1068,12 @@ export default function Sales() {
       )}
 
       {/* Table */}
-      <div className="card overflow-hidden sm:hidden">
-        <div className="divide-y divide-gray-100">
-          {paginated.map((group) => (
-            <article key={group.id} className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-gray-900">
-                    {formatCustomerName(group)}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-500">
-                    {formatDate(group.sale_date)} · {group.items.length} item
-                    {group.items.length === 1 ? "" : "s"} ·{" "}
-                    {group.items
-                      .reduce(
-                        (sum, item) => sum + (parseFloat(item.meters) || 0),
-                        0,
-                      )
-                      .toFixed(1)}
-                    m
-                  </p>
-                </div>
-                {col("type") && <PaymentBadge type={group.payment_type} />}
-              </div>
-
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                {col("subtotal") && (
-                  <div>
-                    <p className="text-xs text-gray-500">Subtotal</p>
-                    <p className="mt-0.5 text-sm text-gray-700">
-                      ₹{formatNumber2(group.total_amount)}
-                    </p>
-                  </div>
-                )}
-                {col("discExtra") && (
-                  <div>
-                    <p className="text-xs text-gray-500">Discount</p>
-                    <p className="mt-0.5 text-sm text-primary-700">
-                      -₹{formatNumber2(group.discount_amount)}
-                    </p>
-                  </div>
-                )}
-                {col("total") && (
-                  <div>
-                    <p className="text-xs text-gray-500">Net Total</p>
-                    <p className="mt-0.5 text-sm font-semibold text-gray-900">
-                      ₹{formatNumber2(netSaleAmount(group))}
-                    </p>
-                  </div>
-                )}
-                {col("paid") && (
-                  <div>
-                    <p className="text-xs text-gray-500">Paid to Date</p>
-                    <p className="mt-0.5 text-sm text-gray-700">
-                      ₹{formatNumber2(group.paid_amount)}
-                    </p>
-                  </div>
-                )}
-                {col("remaining") && (
-                  <div>
-                    <p className="text-xs text-gray-500">Remaining</p>
-                    <p
-                      className={`mt-0.5 text-sm font-semibold ${group.remaining_amount > 0 ? "text-warning-700" : "text-gray-500"}`}
-                    >
-                      ₹{formatNumber2(group.remaining_amount)}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-1 border-t border-gray-100 pt-2">
-                <button
-                  onClick={() => setSelectedGroupForDetails(group)}
-                  className="rounded-lg p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
-                  title="View details"
-                  aria-label="View sale details"
-                >
-                  <Eye className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => handleViewPayments(group)}
-                  className="rounded-lg p-2 text-gray-500 hover:bg-accent-50 hover:text-accent-600"
-                  title="View payments"
-                  aria-label="View sale payments"
-                >
-                  <CreditCard className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() =>
-                    setConfirmDelete({
-                      isGroup: true,
-                      groupId: group.id,
-                      saleIds: group.items.map((item) => item.id),
-                      itemCount: group.items.length,
-                    })
-                  }
-                  className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
-                  title="Delete sale"
-                  aria-label="Delete sale"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-      <div className="card hidden overflow-hidden sm:block">
-        <div className="overflow-x-auto">
-          <table className="w-full" style={{ minWidth: "700px" }}>
+      <div className="card overflow-hidden">
+        <p className="px-4 py-2 text-xs text-gray-500 sm:hidden">
+          Swipe horizontally to see all sales columns.
+        </p>
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full" style={{ minWidth: "900px" }}>
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 {col("customer") && <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Customer</th>}
