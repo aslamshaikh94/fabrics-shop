@@ -9,6 +9,7 @@ import {
   Trash2,
   TrendingUp,
   X,
+  Download,
 } from "lucide-react";
 import { validatePayment, hasErrors } from "../utils/validators";
 import { netSaleAmount } from "../utils/periods";
@@ -544,6 +545,58 @@ export default function Sales() {
     };
   }, [groupedArray, salePaymentRows, effectiveDateRange]);
 
+  function exportSalesCsv() {
+    const header = [
+      "Customer",
+      "Date",
+      "Item Count",
+      "Fabrics",
+      "Meters",
+      "Subtotal",
+      "Discount",
+      "Net Total",
+      "Paid to Date",
+      "Remaining",
+      "Gross Profit",
+      "Type",
+    ];
+    const rows = groupedArray.map((group) => [
+      formatCustomerName(group),
+      group.sale_date,
+      group.items.length,
+      group.items.map((item) => item.fabric_name || "").join("; "),
+      group.items
+        .reduce((sum, item) => sum + (Number(item.meters) || 0), 0)
+        .toFixed(1),
+      Number(group.total_amount || 0).toFixed(2),
+      Number(group.discount_amount || 0).toFixed(2),
+      Number(netSaleAmount(group)).toFixed(2),
+      Number(group.paid_amount || 0).toFixed(2),
+      Number(group.remaining_amount || 0).toFixed(2),
+      Number(group.margin || 0).toFixed(2),
+      group.payment_type,
+    ]);
+    const escapeCell = (cell) => {
+      const value = String(cell ?? "");
+      return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    };
+    const csv = [header, ...rows]
+      .map((row) => row.map(escapeCell).join(","))
+      .join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast(`Exported ${groupedArray.length} sales`);
+  }
+
   const handleSaleUpdated = useCallback(async () => {
     const fresh = await fetchSales();
     setSelectedGroupForDetails((prev) => {
@@ -633,13 +686,22 @@ export default function Sales() {
             Track sales and customer payments
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <ColumnPicker
             columns={ALL_SALE_COLUMNS}
             visibleCols={visibleCols}
             onToggle={toggleCol}
             onReset={() => setVisibleCols(new Set(SALE_DEFAULT_VISIBLE))}
           />
+          <button
+            type="button"
+            onClick={exportSalesCsv}
+            disabled={groupedArray.length === 0}
+            className="btn btn-secondary"
+            title="Export all filtered sales as CSV"
+          >
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </button>
           <button onClick={handleOpenNewSale} className="btn btn-primary">
             <Plus className="w-5 h-5 mr-2" /> New Sale
           </button>

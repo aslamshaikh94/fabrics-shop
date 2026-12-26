@@ -24,6 +24,7 @@ import {
 import { useToast } from "./Toast";
 import ConfirmModal from "./ConfirmModal";
 import LoadingSpinner from "./shared/LoadingSpinner";
+import Pagination from "./shared/Pagination";
 import { matchPartner } from "../utils/partnerWithdrawal";
 import {
   formatINR,
@@ -119,6 +120,7 @@ export default function Payments({
   const [statementType, setStatementType] = useState("all");
   const [statementFrom, setStatementFrom] = useState("");
   const [statementTo, setStatementTo] = useState("");
+  const [statementPage, setStatementPage] = useState(1);
 
   useEffect(() => {
     fetchAll();
@@ -900,6 +902,7 @@ export default function Payments({
   // account isn't left in half a row while multiple accounts sit side by side.
   const visibleAccounts = holderSummaries;
   const openStatement = (name) => {
+    setStatementPage(1);
     setTrackerPartner(name);
     setTimeout(() => {
       document
@@ -1209,8 +1212,18 @@ export default function Payments({
       .filter((r) => r.type === "debit")
       .reduce((s, r) => s + (r.amount || 0), 0),
   );
+  const statementTotalPages = Math.ceil(statementRows.length / PAGE_SIZE);
+  const statementPageSafe = Math.min(
+    statementPage,
+    Math.max(1, statementTotalPages),
+  );
+  const paginatedStatementRows = statementRows.slice(
+    (statementPageSafe - 1) * PAGE_SIZE,
+    statementPageSafe * PAGE_SIZE,
+  );
 
   function clearStatementFilters() {
+    setStatementPage(1);
     setStatementSearch("");
     setStatementType("all");
     setStatementFrom("");
@@ -1326,6 +1339,7 @@ export default function Payments({
 
   function applyStatementPreset(preset) {
     const { from, to } = statementPresetRange(preset);
+    setStatementPage(1);
     setStatementFrom(from);
     setStatementTo(to);
   }
@@ -1628,7 +1642,10 @@ export default function Payments({
                   </span>
                   <select
                     value={effectiveHolder || ""}
-                    onChange={(e) => setTrackerPartner(e.target.value)}
+                    onChange={(e) => {
+                      setStatementPage(1);
+                      setTrackerPartner(e.target.value);
+                    }}
                     className="input w-full py-2 sm:w-auto sm:min-w-[170px]"
                   >
                     {holderNames.map((n) => (
@@ -1646,7 +1663,10 @@ export default function Payments({
                   </span>
                   <select
                     value={currentPartnerYear}
-                    onChange={(e) => setPartnerYear(Number(e.target.value))}
+                    onChange={(e) => {
+                      setStatementPage(1);
+                      setPartnerYear(Number(e.target.value));
+                    }}
                     className="input w-full py-2 sm:w-28"
                   >
                     {partnerYears.map((y) => (
@@ -2005,14 +2025,20 @@ export default function Payments({
                     <input
                       type="text"
                       value={statementSearch}
-                      onChange={(e) => setStatementSearch(e.target.value)}
+                      onChange={(e) => {
+                        setStatementPage(1);
+                        setStatementSearch(e.target.value);
+                      }}
                       placeholder="Search description or source…"
                       className="input pl-9"
                     />
                   </div>
                   <select
                     value={statementType}
-                    onChange={(e) => setStatementType(e.target.value)}
+                    onChange={(e) => {
+                      setStatementPage(1);
+                      setStatementType(e.target.value);
+                    }}
                     className="input w-full sm:w-auto"
                     title="Filter by credit / debit"
                   >
@@ -2024,14 +2050,20 @@ export default function Payments({
                     <input
                       type="date"
                       value={statementFrom}
-                      onChange={(e) => setStatementFrom(e.target.value)}
+                      onChange={(e) => {
+                        setStatementPage(1);
+                        setStatementFrom(e.target.value);
+                      }}
                       className="input w-full min-w-0 sm:w-auto"
                       title="From date"
                     />
                     <input
                       type="date"
                       value={statementTo}
-                      onChange={(e) => setStatementTo(e.target.value)}
+                      onChange={(e) => {
+                        setStatementPage(1);
+                        setStatementTo(e.target.value);
+                      }}
                       className="input w-full min-w-0 sm:w-auto"
                       title="To date"
                     />
@@ -2125,7 +2157,7 @@ export default function Payments({
                           <td />
                         </tr>
                       )}
-                      {statementRows.map((r) => (
+                      {paginatedStatementRows.map((r) => (
                         <tr key={r.key} className="hover:bg-gray-50">
                           <td className="px-4 py-2.5 text-sm text-gray-600 whitespace-nowrap">
                             {formatDateShort(r.date)}
@@ -2210,6 +2242,18 @@ export default function Payments({
                     </tfoot>
                   </table>
                 </div>
+
+                {statementTotalPages > 1 && (
+                  <div className="py-3">
+                    <Pagination
+                      currentPage={statementPageSafe}
+                      totalPages={statementTotalPages}
+                      onPageChange={setStatementPage}
+                      totalItems={statementRows.length}
+                      label="transactions"
+                    />
+                  </div>
+                )}
 
                 {statementRows.length === 0 && (
                   <p className="text-center py-10 text-gray-500 text-sm">
