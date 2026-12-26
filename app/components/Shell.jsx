@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -130,22 +131,24 @@ export default function Shell({ children }) {
   ], [navItems]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[#f7f8f2] dark:bg-gray-900">
       {/* Mobile header */}
-      <div className="lg:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between sticky top-0 z-30 backdrop-blur-sm bg-white/90 dark:bg-gray-800/90">
+      <div className="lg:hidden border-b border-gold-100 dark:border-gray-700 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 backdrop-blur-sm bg-[#fffdf8]/90 dark:bg-gray-800/90">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
         >
           <Menu className="w-5 h-5 text-gray-600 dark:text-gray-300" />
         </button>
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-primary-600 rounded-lg flex items-center justify-center">
-            <span className="text-white text-xs font-black">C</span>
-          </div>
-          <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            {ALL_NAV.find((n) => n.id === activePage)?.label || "CRMS"}
-          </h1>
+        <div className="flex min-w-0 flex-1 justify-center">
+          <Image
+            src="/kapas-textiles-logo.png"
+            alt="Kapas Textiles — The Fabric of Excellence"
+            width={2172}
+            height={724}
+            priority
+            className="h-auto w-[122px] dark:brightness-150"
+          />
         </div>
         <div className="w-9" />
       </div>
@@ -161,20 +164,15 @@ export default function Shell({ children }) {
       <aside
         className={`fixed top-0 left-0 h-full w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-50 transform transition-transform duration-300 ease-out lg:translate-x-0 flex flex-col ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="p-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-primary-600 rounded-xl flex items-center justify-center shadow-sm shadow-primary-600/20">
-              <span className="text-white text-sm font-black">C</span>
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                CRMS
-              </h1>
-              <p className="text-[10px] text-gray-400 leading-tight">
-                Fabric Shop Manager
-              </p>
-            </div>
-          </div>
+        <div className="min-h-[88px] border-b border-gold-100 p-3 flex items-center justify-between gap-2">
+          <Image
+            src="/kapas-textiles-logo.png"
+            alt="Kapas Textiles — The Fabric of Excellence"
+            width={2172}
+            height={724}
+            priority
+            className="h-auto w-[190px] dark:brightness-150"
+          />
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -211,7 +209,7 @@ export default function Shell({ children }) {
                       key={item.id}
                       href={`/${item.id}`}
                       onClick={() => setSidebarOpen(false)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-150 mb-0.5 text-sm group ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-150 mb-0.5 text-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-800 ${
                         active
                           ? "bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-400 font-medium"
                           : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-gray-200"
@@ -222,7 +220,7 @@ export default function Shell({ children }) {
                       />
                       <span className="flex-1 text-left">{item.label}</span>
                       {active && (
-                        <ChevronRight className="w-3.5 h-3.5 text-primary-400" />
+                        <ChevronRight className="w-3.5 h-3.5 text-gold-600" />
                       )}
                     </Link>
                   );
@@ -275,7 +273,7 @@ export default function Shell({ children }) {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-700 z-30 flex safe-bottom">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#fffdf8]/95 dark:bg-gray-800/95 backdrop-blur-md border-t border-gold-100 dark:border-gray-700 z-30 flex safe-bottom">
         {bottomNavItems.map((item) => {
           const Icon = item.icon;
           const active = activePage === item.id;
@@ -292,7 +290,7 @@ export default function Shell({ children }) {
               <Icon className="w-5 h-5" />
               <span className="text-[10px] font-medium">{item.label}</span>
               {active && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-primary-600 dark:bg-primary-400 rounded-b-full" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-gold-500 rounded-b-full" />
               )}
             </Link>
           );

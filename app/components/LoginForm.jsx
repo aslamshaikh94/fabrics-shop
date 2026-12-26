@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Image from 'next/image';
 import { getSupabase } from '../lib/supabase';
 
 export default function LoginForm() {
@@ -20,11 +21,19 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 w-full max-w-sm p-8">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">CRMS</h1>
-          <p className="text-sm text-gray-500 mt-1">Fabric Shop Manager</p>
+    <div className="min-h-screen bg-gradient-to-br from-[#f2f7f2] via-[#fffdf8] to-gold-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-lg shadow-primary-900/5 border border-gold-100 w-full max-w-sm p-6 sm:p-8">
+        <div className="mb-6 text-center">
+          <Image
+            src="/kapas-textiles-logo.png"
+            alt="Kapas Textiles — The Fabric of Excellence"
+            width={2172}
+            height={724}
+            priority
+            className="mx-auto mb-4 h-auto w-full max-w-[280px]"
+          />
+          <h1 className="sr-only">Kapas Textiles</h1>
+          <p className="text-sm font-medium text-primary-800">Sign in to your workspace</p>
         </div>
 
         {error && (

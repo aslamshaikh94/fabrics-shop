@@ -40,7 +40,7 @@ export default function ReportsCharts({ monthlyData, chartView, showAmount }) {
                 type="monotone"
                 dataKey="sales"
                 name="Sales"
-                stroke="#2563eb"
+                stroke="#1c5b34"
                 strokeWidth={2}
                 dot={{ r: 2 }}
               />
@@ -60,7 +60,7 @@ export default function ReportsCharts({ monthlyData, chartView, showAmount }) {
                 type="monotone"
                 dataKey="purchases"
                 name="Purchases"
-                stroke="#d97706"
+                stroke="#c8a037"
                 strokeWidth={2}
                 dot={{ r: 2 }}
               />
@@ -85,13 +85,13 @@ export default function ReportsCharts({ monthlyData, chartView, showAmount }) {
             <Bar
               dataKey="sales"
               name="Sales"
-              fill="#2563eb"
+              fill="#1c5b34"
               radius={[3, 3, 0, 0]}
             />
             <Bar
               dataKey="purchases"
               name="Purchases"
-              fill="#d97706"
+              fill="#c8a037"
               radius={[3, 3, 0, 0]}
             />
           </BarChart>

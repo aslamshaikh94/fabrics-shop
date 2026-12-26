@@ -40,9 +40,9 @@ const currentDayOfMonth = new Date().getDate();
 
 /** Stable color palette for month-comparison series (charts + table swatches). */
 const MONTH_COLORS = [
-  "#2563eb", // blue
+  "#1c5b34", // forest green
   "#16a34a", // green
-  "#d97706", // amber
+  "#c8a037", // gold
   "#dc2626", // red
   "#7c3aed", // violet
   "#0891b2", // cyan

@@ -3,8 +3,8 @@ import { ToastProvider } from "./components/Toast";
 import { ShowAmountProvider } from "./components/ShowAmountProvider";
 
 export const metadata = {
-  title: "CRMS",
-  description: "Customer Relationship Management System",
+  title: "Kapas Textiles | The Fabric of Excellence",
+  description: "Kapas Textiles — The Fabric of Excellence.",
 };
 
 export default function RootLayout({ children }) {

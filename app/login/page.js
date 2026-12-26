@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { getSupabase } from "../lib/supabase";
 import { Eye, EyeOff, Loader as Loader2 } from "lucide-react";
 
@@ -25,21 +26,24 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#f2f7f2] via-[#fffdf8] to-gold-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-primary-600 rounded-2xl mb-4 shadow-lg shadow-primary-600/20">
-            <span className="text-white text-xl font-black tracking-tight">
-              C
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            CRMS
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">Fabric Shop Manager</p>
+          <Image
+            src="/kapas-textiles-logo.png"
+            alt="Kapas Textiles — The Fabric of Excellence"
+            width={2172}
+            height={724}
+            priority
+            className="mx-auto mb-5 h-auto w-full max-w-[310px]"
+          />
+          <h1 className="sr-only">Kapas Textiles</h1>
+          <p className="text-sm font-medium text-primary-800">
+            Sign in to your workspace
+          </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="bg-white rounded-2xl shadow-lg shadow-primary-900/5 border border-gold-100 p-6">
           {error && (
             <div className="mb-4 p-3 bg-error-50 border border-error-200 rounded-xl text-sm text-error-700 flex items-start gap-2">
               <span className="shrink-0 mt-0.5">&#x26A0;</span>

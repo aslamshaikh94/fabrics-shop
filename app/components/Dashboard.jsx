@@ -621,10 +621,10 @@ export default function Dashboard() {
             value: stats.thisMonthSales,
             change: changes.sales,
             trend: monthlyTrends.sales,
-            trendColor: "text-blue-500",
+            trendColor: "text-primary-500",
             trendLabel: "Net sales over the last six months",
             icon: TrendingUp,
-            iconBg: "bg-blue-500",
+            iconBg: "bg-primary-600",
             valueBg: "text-gray-900",
           },
           {
@@ -655,12 +655,12 @@ export default function Dashboard() {
             value: stats.thisMonthToCollect,
             change: changes.toCollect,
             trend: monthlyTrends.toCollect,
-            trendColor: "text-purple-500",
+            trendColor: "text-gold-600",
             trendLabel:
               "Current outstanding balances for sales made in the last six months",
             icon: CreditCard,
-            iconBg: "bg-purple-500",
-            valueBg: "text-purple-600",
+            iconBg: "bg-gold-600",
+            valueBg: "text-gold-700",
             subtitle: "Pending from customers",
           },
         ].map((card) => {
@@ -763,7 +763,7 @@ export default function Dashboard() {
             title: `${periodLabel} Sales`,
             value: periodStats.sales,
             icon: TrendingUp,
-            iconBg: "bg-blue-500",
+            iconBg: "bg-primary-600",
             valueBg: "text-gray-900",
           },
           {
@@ -784,8 +784,8 @@ export default function Dashboard() {
             title: `${periodLabel} To Collect`,
             value: periodStats.toCollect,
             icon: CreditCard,
-            iconBg: "bg-purple-500",
-            valueBg: "text-purple-600",
+            iconBg: "bg-gold-600",
+            valueBg: "text-gold-700",
           },
         ].map((card) => {
           const Icon = card.icon;
@@ -822,7 +822,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
               <p className="text-xs text-gray-400">Total Collected</p>
-              <p className="text-sm font-bold text-blue-600 mt-0.5">
+              <p className="text-sm font-bold text-primary-600 mt-0.5">
                 {formatINRMasked(stats.collectedAmount, showAmount)}
               </p>
             </div>
@@ -894,7 +894,7 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="text-xs text-gray-400">Pending</p>
-              <p className="text-sm font-bold text-orange-600 mt-0.5">
+              <p className="text-sm font-bold text-gold-700 mt-0.5">
                 {formatINRMasked(stats.pendingPurchasePayments, showAmount)}
               </p>
             </div>
@@ -910,7 +910,7 @@ export default function Dashboard() {
               }}
             />
             <div
-              className="h-2.5 bg-orange-400"
+              className="h-2.5 bg-gold-500"
               style={{
                 width:
                   stats.totalPurchases > 0
@@ -930,7 +930,7 @@ export default function Dashboard() {
               % paid
             </span>
             <span className="flex items-center gap-1 text-xs text-gray-400">
-              <span className="w-2 h-2 rounded-full bg-orange-400 inline-block"></span>
+              <span className="w-2 h-2 rounded-full bg-gold-500 inline-block"></span>
               {stats.totalPurchases > 0
                 ? Math.round(
                     (stats.pendingPurchasePayments / stats.totalPurchases) *
@@ -957,27 +957,27 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
-          <div className="bg-blue-100 p-3 rounded-xl shrink-0">
-            <Package className="w-6 h-6 text-blue-600" />
+          <div className="bg-gold-100 p-3 rounded-xl shrink-0">
+            <Package className="w-6 h-6 text-gold-700" />
           </div>
           <div>
             <p className="text-xs text-gray-500">Total Quantity</p>
-            <p className="text-2xl font-bold text-blue-700">
+            <p className="text-2xl font-bold text-gold-800">
               {stats.totalFabricQuantity}
             </p>
-            <p className="text-xs text-blue-500 mt-0.5">units</p>
+            <p className="text-xs text-gold-700 mt-0.5">units</p>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
-          <div className="bg-indigo-100 p-3 rounded-xl shrink-0">
-            <Package className="w-6 h-6 text-indigo-600" />
+          <div className="bg-primary-100 p-3 rounded-xl shrink-0">
+            <Package className="w-6 h-6 text-primary-600" />
           </div>
           <div>
             <p className="text-xs text-gray-500">Total Stock</p>
-            <p className="text-2xl font-bold text-indigo-700">
+            <p className="text-2xl font-bold text-primary-700">
               {stats.totalFabricMeters.toFixed(2)}
             </p>
-            <p className="text-xs text-indigo-500 mt-0.5">meters</p>
+            <p className="text-xs text-primary-600 mt-0.5">meters</p>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
