@@ -420,14 +420,14 @@ export default function Customers() {
           <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-gray-900">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
                   Garment measurements
                 </h3>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   Fill in the measurements you have.
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-gray-900 px-3 py-1.5 text-[10px] font-bold tracking-wider text-white">
+              <span className="shrink-0 rounded-full bg-gray-900 px-3 py-1.5 text-[10px] font-bold tracking-wider text-white dark:bg-gray-700">
                 INCHES
               </span>
             </div>
@@ -442,8 +442,8 @@ export default function Customers() {
                     aria-labelledby={`measurement-${section.key}-heading`}
                     className={`rounded-xl border p-4 sm:p-5 ${
                       isShirt
-                        ? "border-primary-200 bg-primary-50/60"
-                        : "border-gold-200 bg-[#fcf8ef]"
+                        ? "border-primary-200 bg-primary-50/60 dark:border-primary-700/60 dark:bg-primary-900/30"
+                        : "border-gold-200 bg-[#fcf8ef] dark:border-amber-700/60 dark:bg-amber-950/30"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -451,8 +451,8 @@ export default function Customers() {
                         <div
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                             isShirt
-                              ? "bg-primary-100 text-primary-700"
-                              : "bg-gold-100 text-gold-700"
+                              ? "bg-primary-100 text-primary-700 dark:bg-primary-900/60 dark:text-green-300"
+                              : "bg-gold-100 text-gold-700 dark:bg-amber-900/40 dark:text-amber-300"
                           }`}
                         >
                           {isShirt ? (
@@ -464,20 +464,22 @@ export default function Customers() {
                         <div>
                           <p
                             className={`text-[10px] font-bold uppercase tracking-[0.16em] ${
-                              isShirt ? "text-primary-700" : "text-gold-700"
+                              isShirt
+                                ? "text-primary-700 dark:text-green-300"
+                                : "text-gold-700 dark:text-amber-300"
                             }`}
                           >
                             {isShirt ? "Upper body" : "Lower body"}
                           </p>
                           <h4
                             id={`measurement-${section.key}-heading`}
-                            className="mt-1 text-base font-bold text-gray-900"
+                            className="mt-1 text-base font-bold text-gray-900 dark:text-gray-100"
                           >
                             {section.label} measurements
                           </h4>
                         </div>
                       </div>
-                      <span className="rounded-full border border-white/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500">
+                      <span className="rounded-full border border-white/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
                         {section.fields.length} measurements
                       </span>
                     </div>
@@ -487,7 +489,7 @@ export default function Customers() {
                         <label
                           key={key}
                           htmlFor={`measurement-${section.key}-${key}`}
-                          className="block text-xs font-semibold text-gray-700"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
                         >
                           {label}
                           <span className="relative mt-1 block">
@@ -506,10 +508,10 @@ export default function Customers() {
                                   event.target.value,
                                 )
                               }
-                              className="input bg-white pr-9 text-sm"
+                              className="input bg-white pr-9 text-sm dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
                               placeholder="—"
                             />
-                            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-gray-400">
+                            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-gray-400 dark:text-gray-400">
                               in
                             </span>
                           </span>
@@ -555,8 +557,8 @@ export default function Customers() {
                     key={section.key}
                     className={`rounded-xl border p-4 sm:p-5 ${
                       isShirt
-                        ? "border-primary-200 bg-primary-50/60"
-                        : "border-gold-200 bg-[#fcf8ef]"
+                        ? "border-primary-200 bg-primary-50/60 dark:border-primary-700/60 dark:bg-primary-900/30"
+                        : "border-gold-200 bg-[#fcf8ef] dark:border-amber-700/60 dark:bg-amber-950/30"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -564,8 +566,8 @@ export default function Customers() {
                         <div
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                             isShirt
-                              ? "bg-primary-100 text-primary-700"
-                              : "bg-gold-100 text-gold-700"
+                              ? "bg-primary-100 text-primary-700 dark:bg-primary-900/60 dark:text-green-300"
+                              : "bg-gold-100 text-gold-700 dark:bg-amber-900/40 dark:text-amber-300"
                           }`}
                         >
                           {isShirt ? (
@@ -577,17 +579,19 @@ export default function Customers() {
                         <div>
                           <p
                             className={`text-[10px] font-bold uppercase tracking-[0.16em] ${
-                              isShirt ? "text-primary-700" : "text-gold-700"
+                              isShirt
+                                ? "text-primary-700 dark:text-green-300"
+                                : "text-gold-700 dark:text-amber-300"
                             }`}
                           >
                             {isShirt ? "Upper body" : "Lower body"}
                           </p>
-                          <h3 className="mt-1 text-base font-bold text-gray-900">
+                          <h3 className="mt-1 text-base font-bold text-gray-900 dark:text-gray-100">
                             {section.label} measurements
                           </h3>
                         </div>
                       </div>
-                      <span className="rounded-full border border-white/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500">
+                      <span className="rounded-full border border-white/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
                         {saved.length} saved
                       </span>
                     </div>
@@ -595,10 +599,12 @@ export default function Customers() {
                       {saved.map(({ key, label, value }) => (
                         <div
                           key={key}
-                          className="rounded-lg border border-white/80 bg-white/90 px-3 py-2.5"
+                          className="rounded-lg border border-white/80 bg-white/90 px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
                         >
-                          <dt className="text-xs text-gray-500">{label}</dt>
-                          <dd className="mt-1 text-base font-bold text-gray-900">
+                          <dt className="text-xs text-gray-500 dark:text-gray-400">
+                            {label}
+                          </dt>
+                          <dd className="mt-1 text-base font-bold text-gray-900 dark:text-gray-100">
                             {Number(value).toLocaleString("en-IN", {
                               maximumFractionDigits: 2,
                             })}{" "}

@@ -159,7 +159,9 @@ function getOptionLabel(group, value) {
 }
 
 function ShirtMockup({ fabricPhoto, textureScale, style, view }) {
-  const patternSize = (textureScale / 100) * 120;
+  const fabricZoom = textureScale / 100;
+  const fabricImageWidth = 330 * fabricZoom;
+  const fabricImageHeight = 360 * fabricZoom;
   const patternId = `fabric-texture-${view}`;
   const fabricFill = fabricPhoto ? `url(#${patternId})` : "#f8fafc";
   const fitScale =
@@ -187,12 +189,9 @@ function ShirtMockup({ fabricPhoto, textureScale, style, view }) {
         />
         {fabricPhoto && (
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
             aria-hidden="true"
             style={{
-              backgroundImage: `url("${fabricPhoto.url}")`,
-              backgroundRepeat: "repeat",
-              backgroundSize: `${patternSize}px ${patternSize}px`,
               maskImage: `url('/shirt-template-${view}-mask.png')`,
               maskMode: "alpha",
               maskRepeat: "no-repeat",
@@ -203,7 +202,19 @@ function ShirtMockup({ fabricPhoto, textureScale, style, view }) {
               opacity: 0.72,
               mixBlendMode: "multiply",
             }}
-          />
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage: `url("${fabricPhoto.url}")`,
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+                backgroundSize: "cover",
+                transform: `scale(${fabricZoom})`,
+                transformOrigin: "center",
+              }}
+            />
+          </div>
         )}
         <svg
           viewBox="0 0 330 360"
@@ -215,13 +226,15 @@ function ShirtMockup({ fabricPhoto, textureScale, style, view }) {
               <pattern
                 id={patternId}
                 patternUnits="userSpaceOnUse"
-                width={patternSize}
-                height={patternSize}
+                x={(330 - fabricImageWidth) / 2}
+                y={(360 - fabricImageHeight) / 2}
+                width={fabricImageWidth}
+                height={fabricImageHeight}
               >
                 <image
                   href={fabricPhoto.url}
-                  width={patternSize}
-                  height={patternSize}
+                  width={fabricImageWidth}
+                  height={fabricImageHeight}
                   preserveAspectRatio="xMidYMid slice"
                 />
               </pattern>
@@ -504,7 +517,7 @@ export default function FabricPreview() {
               htmlFor="texture-scale"
               className="flex items-center justify-between text-xs font-medium text-gray-600"
             >
-              Fabric texture scale
+              Fabric photo zoom
               <span className="tabular-nums text-gray-400">
                 {textureScale}%
               </span>
@@ -512,7 +525,7 @@ export default function FabricPreview() {
             <input
               id="texture-scale"
               type="range"
-              min="60"
+              min="100"
               max="180"
               step="10"
               value={textureScale}
