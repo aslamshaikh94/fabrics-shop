@@ -340,26 +340,7 @@ export default function SaleForm({
 
       const creditPartnerId = formData.partner_id || null;
 
-      // Auto-create customer for walk-in with a name
-      let customerId = formData.customer_id;
-      if (!customerId && formData.customer_name?.trim()) {
-        const { data: existingCustomer } = await supabase
-          .from("customers")
-          .select("id")
-          .eq("name", formData.customer_name.trim())
-          .maybeSingle();
-        if (existingCustomer) {
-          customerId = existingCustomer.id;
-        } else {
-          const { data: newCustomer, error: createError } = await supabase
-            .from("customers")
-            .insert([{ name: formData.customer_name.trim() }])
-            .select("id")
-            .single();
-          if (createError) throw createError;
-          customerId = newCustomer.id;
-        }
-      }
+      const customerId = formData.customer_id || "";
 
       let invoice_url = "";
       if (formData.invoice_file) {

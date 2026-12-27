@@ -51,7 +51,7 @@ export default function CustomerSelect({
             setOpen(true);
           }}
           className="input bg-white dark:bg-gray-800 pr-10"
-          placeholder="Customer name (or leave blank for walk-in)"
+          placeholder="Choose a customer or enter a guest name"
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {value.customer_id && (
@@ -88,7 +88,7 @@ export default function CustomerSelect({
             ))}
             {search && !customers.some((c) => c.name.toLowerCase() === search.toLowerCase()) && (
               <div className="px-3 py-2 text-xs text-gray-400 italic">
-                New customer "{search}" will be created
+                Guest name will be saved on this sale only
               </div>
             )}
           </div>
