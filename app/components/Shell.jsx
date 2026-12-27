@@ -26,6 +26,7 @@ import {
   EyeOff,
   Database,
   Landmark,
+  Shirt,
 } from "lucide-react";
 import { getSupabase } from "../lib/supabase";
 import { useAuth } from "./AuthGuard";
@@ -46,6 +47,7 @@ const ALL_NAV = [
   },
   { id: "expenses", label: "Expenses", icon: Receipt, adminOnly: true },
   { id: "fabrics", label: "Fabrics", icon: Package, adminOnly: true },
+  { id: "fabric-preview", label: "Fabric Preview", icon: Shirt },
   { id: "suppliers", label: "Suppliers", icon: DollarSign, adminOnly: true },
   { id: "customers", label: "Customers", icon: Users },
   { id: "partners", label: "Partners", icon: Handshake, adminOnly: true },
@@ -119,6 +121,7 @@ export default function Shell({ children }) {
         [
           "withdrawals",
           "fabrics",
+          "fabric-preview",
           "suppliers",
           "customers",
           "expenses",
