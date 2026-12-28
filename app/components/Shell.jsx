@@ -145,12 +145,20 @@ export default function Shell({ children }) {
         </button>
         <div className="flex min-w-0 flex-1 justify-center">
           <Image
-            src="/kapas-textiles-logo.png"
-            alt="Kapas Textiles — The Fabric of Excellence"
-            width={2172}
-            height={724}
+            src="/riyaz-horizontal.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
             priority
-            className="h-auto w-[122px] dark:brightness-150"
+            className="h-auto w-[122px] dark:hidden"
+          />
+          <Image
+            src="/riyaz-horizontal-white.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
+            priority
+            className="hidden h-auto w-[122px] dark:block"
           />
         </div>
         <div className="w-9" />
@@ -169,12 +177,20 @@ export default function Shell({ children }) {
       >
         <div className="min-h-[88px] border-b border-gold-100 p-3 flex items-center justify-between gap-2">
           <Image
-            src="/kapas-textiles-logo.png"
-            alt="Kapas Textiles — The Fabric of Excellence"
-            width={2172}
-            height={724}
+            src="/riyaz-horizontal.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
             priority
-            className="h-auto w-[190px] dark:brightness-150"
+            className="h-auto w-[190px] dark:hidden"
+          />
+          <Image
+            src="/riyaz-horizontal-white.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
+            priority
+            className="hidden h-auto w-[190px] dark:block"
           />
           <button
             onClick={() => setSidebarOpen(false)}

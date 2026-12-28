@@ -57,6 +57,7 @@ export default function SaleDetailsModal({
   group,
   fabrics,
   customers,
+  guestCustomers,
   partners: partnersList = [],
   onSaleUpdated,
   onViewPayments,
@@ -729,6 +730,7 @@ export default function SaleDetailsModal({
             value={editGroupFields}
             onChange={setEditGroupFields}
             customers={customers}
+            guestCustomers={guestCustomers}
           />
           <div className="border border-gray-200 rounded-xl p-3 space-y-3 bg-gray-50">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">

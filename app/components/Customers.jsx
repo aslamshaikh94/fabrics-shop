@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import dynamic from "next/dynamic";
 import {
   Plus,
@@ -10,6 +10,7 @@ import {
   BookOpen,
   MessageCircle,
   Users,
+  UserCheck,
   Ruler,
   Shirt,
 } from "lucide-react";
@@ -24,7 +25,9 @@ import FormField, { SearchInput, FormActions } from "./shared/FormField";
 import { useCrud } from "../hooks/useCrud";
 import { usePagedList } from "../hooks/usePagedList";
 import { useVisibleCols } from "../hooks/useVisibleCols";
-import { formatNumber2 } from "../utils/formatters";
+import { fetchAllRows } from "../utils/pagedQuery";
+import { formatDateShort, formatNumber2 } from "../utils/formatters";
+import { supabase } from "../lib/supabase";
 
 const PAGE_SIZE = 9;
 
@@ -176,12 +179,20 @@ export default function Customers() {
     create,
     update,
     remove,
+    refetch,
+    setData,
   } = useCrud("customers", {
     select: "*",
     orderBy: { column: "created_at", ascending: false },
   });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [activeList, setActiveList] = useState("customers");
+  const [guestCustomers, setGuestCustomers] = useState([]);
+  const [guestLoading, setGuestLoading] = useState(true);
+  const [guestLoadError, setGuestLoadError] = useState("");
+  const [confirmPromote, setConfirmPromote] = useState(null);
+  const [promoting, setPromoting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -192,6 +203,126 @@ export default function Customers() {
     "customers_visible_cols",
     DEFAULT_VISIBLE,
   );
+
+  const guestCustomerIds = customers
+    .filter((customer) => !customer.is_permanent)
+    .map((customer) => customer.id)
+    .join(",");
+
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    setGuestLoading(true);
+
+    async function loadGuestCustomers() {
+      try {
+        const guestSales = await fetchAllRows((from, to) => {
+          let query = supabase
+            .from("sales")
+            .select(
+              "id, sale_group_id, customer_id, customer_name, sale_date, remaining_amount",
+            );
+          query = guestCustomerIds
+            ? query.or(
+                `customer_id.is.null,customer_id.in.(${guestCustomerIds})`,
+              )
+            : query.is("customer_id", null);
+          return query.order("id", { ascending: true }).range(from, to);
+        });
+        const guestsByName = new Map();
+        const guestsById = new Map();
+        const guestRows = [];
+        const permanentNames = new Set(
+          customers
+            .filter((customer) => customer.is_permanent)
+            .map((customer) => customer.name.trim().toLowerCase()),
+        );
+
+        for (const customer of customers) {
+          if (customer.is_permanent) continue;
+          const key = customer.name.trim().toLowerCase();
+          const guest = {
+            id: customer.id,
+            name: customer.name,
+            saleIds: new Set(),
+            lastSaleDate: "",
+            balance: 0,
+            currentBalance: Number(customer.current_balance) || 0,
+            hasSales: false,
+          };
+          guestsById.set(customer.id, guest);
+          guestRows.push(guest);
+          if (!guestsByName.has(key)) guestsByName.set(key, guest);
+        }
+
+        for (const sale of guestSales) {
+          const name = sale.customer_name?.trim() || "";
+          const key = name.toLowerCase();
+          let guest = sale.customer_id
+            ? guestsById.get(sale.customer_id)
+            : null;
+          if (!guest && !sale.customer_id) {
+            if (
+              !name ||
+              name.toLowerCase() === "walk-in customer" ||
+              permanentNames.has(name.toLowerCase())
+            ) {
+              continue;
+            }
+            guest = guestsByName.get(key);
+            if (!guest) {
+              guest = {
+                id: null,
+                name,
+                saleIds: new Set(),
+                lastSaleDate: "",
+                balance: 0,
+                currentBalance: 0,
+                hasSales: false,
+              };
+              guestsByName.set(key, guest);
+              guestRows.push(guest);
+            }
+          }
+          if (!guest) continue;
+          guest.saleIds.add(sale.sale_group_id || sale.id);
+          guest.hasSales = true;
+          guest.balance += Number(sale.remaining_amount) || 0;
+          if (sale.sale_date > guest.lastSaleDate) {
+            guest.lastSaleDate = sale.sale_date;
+          }
+          if (name) guestsByName.set(key, guest);
+        }
+
+        if (!cancelled) {
+          setGuestLoadError("");
+          setGuestCustomers(
+            guestRows
+              .map(({ saleIds, hasSales, currentBalance, ...guest }) => ({
+                ...guest,
+                salesCount: saleIds.size,
+                balance: hasSales ? guest.balance : currentBalance,
+              }))
+              .sort((a, b) => b.lastSaleDate.localeCompare(a.lastSaleDate)),
+          );
+        }
+      } catch (error) {
+        console.error("Error loading guest customers:", error);
+        if (!cancelled) {
+          const message = error?.message || String(error);
+          setGuestLoadError(message);
+          toast(`Failed to load guest customers: ${message}`, "error");
+        }
+      } finally {
+        if (!cancelled) setGuestLoading(false);
+      }
+    }
+
+    loadGuestCustomers();
+    return () => {
+      cancelled = true;
+    };
+  }, [customers, guestCustomerIds, loading, toast]);
 
   const col = (key) => visibleCols.has(key);
 
@@ -211,11 +342,16 @@ export default function Customers() {
     }));
   }
 
+  const permanentCustomers = useMemo(
+    () => customers.filter((customer) => customer.is_permanent),
+    [customers],
+  );
+
   // Only search in phone if searchTerm looks like a phone number (digits/min length)
   const isPhoneSearch = /^[\d\s\-+]{2,}$/.test(searchTerm.trim());
   const filteredCustomers = useMemo(
     () =>
-      customers.filter((c) => {
+      permanentCustomers.filter((c) => {
         const nameMatch = c.name
           .toLowerCase()
           .includes(searchTerm.toLowerCase());
@@ -229,13 +365,23 @@ export default function Customers() {
         }
         return nameMatch;
       }),
-    [customers, searchTerm, isPhoneSearch],
+    [permanentCustomers, searchTerm, isPhoneSearch],
   );
 
+  const filteredGuestCustomers = useMemo(
+    () =>
+      guestCustomers.filter((customer) =>
+        customer.name.toLowerCase().includes(searchTerm.toLowerCase()),
+      ),
+    [guestCustomers, searchTerm],
+  );
+
+  const displayedRows =
+    activeList === "guests" ? filteredGuestCustomers : filteredCustomers;
   const { page, setPage, paginated, totalPages, total } = usePagedList(
-    filteredCustomers,
+    displayedRows,
     PAGE_SIZE,
-    [searchTerm],
+    [searchTerm, activeList],
   );
 
   async function handleSubmit(e) {
@@ -248,6 +394,7 @@ export default function Customers() {
         address: formData.address,
         notes: formData.notes,
       };
+      if (!editingId) payload.is_permanent = true;
       const measurements = serializeMeasurements(formData.measurements);
       const existingCustomer = customers.find(
         (customer) => customer.id === editingId,
@@ -316,6 +463,60 @@ export default function Customers() {
     }
   }
 
+  async function handleMakePermanent(customer) {
+    setPromoting(true);
+    try {
+      const { data: promotedCustomerId, error } = await supabase.rpc(
+        "promote_guest_customer",
+        {
+          p_customer_id: customer.id,
+          p_customer_name: customer.name,
+        },
+      );
+      if (error) throw error;
+
+      setData((currentCustomers) => {
+        const promotedRecord = {
+          id: promotedCustomerId,
+          name: customer.name,
+          phone: customer.phone || "",
+          address: customer.address || "",
+          credit_limit: 0,
+          notes: customer.notes || "",
+          is_permanent: true,
+          current_balance: customer.balance || 0,
+          measurements: customer.measurements || {
+            unit: "in",
+            shirt: {},
+            pants: {},
+          },
+          created_at: customer.created_at || new Date().toISOString(),
+        };
+        const alreadyLoaded = currentCustomers.some(
+          (item) => item.id === promotedCustomerId,
+        );
+        return alreadyLoaded
+          ? currentCustomers.map((item) =>
+              item.id === promotedCustomerId
+                ? { ...item, is_permanent: true }
+                : item,
+            )
+          : [promotedRecord, ...currentCustomers];
+      });
+      await refetch();
+      toast(`${customer.name} is now a permanent customer`);
+    } catch (error) {
+      console.error("Error promoting guest customer:", error);
+      toast(
+        error?.message || "Failed to make guest customer permanent",
+        "error",
+      );
+    } finally {
+      setPromoting(false);
+      setConfirmPromote(null);
+    }
+  }
+
   function handleWhatsApp(customer) {
     const due = customer.current_balance || 0;
     const msg = `Hello ${customer.name}, your outstanding balance is ₹${formatNumber2(due)}. Please clear at your earliest convenience. Thank you!`;
@@ -347,30 +548,70 @@ export default function Customers() {
           <h1 className="text-2xl font-bold text-gray-900">Customers</h1>
           <p className="text-gray-500 mt-1">Manage your customer base</p>
         </div>
-        <div className="flex gap-2">
-          <ColumnPicker
-            columns={ALL_COLUMNS}
-            visibleCols={visibleCols}
-            onToggle={toggleCol}
-            onReset={() => setVisibleCols(new Set(DEFAULT_VISIBLE))}
-          />
+        {activeList === "customers" && (
+          <div className="flex gap-2">
+            <ColumnPicker
+              columns={ALL_COLUMNS}
+              visibleCols={visibleCols}
+              onToggle={toggleCol}
+              onReset={() => setVisibleCols(new Set(DEFAULT_VISIBLE))}
+            />
+            <button
+              onClick={() => {
+                closeForm();
+                setShowForm(true);
+              }}
+              className="btn btn-primary"
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add Customer
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div
+        className="inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800"
+        role="group"
+        aria-label="Customer list"
+      >
+        {[
+          {
+            id: "customers",
+            label: "Customers",
+            count: permanentCustomers.length,
+          },
+          {
+            id: "guests",
+            label: "Guest Customers",
+            count: guestCustomers.length,
+          },
+        ].map((list) => (
           <button
-            onClick={() => {
-              closeForm();
-              setShowForm(true);
-            }}
-            className="btn btn-primary"
+            key={list.id}
+            type="button"
+            aria-pressed={activeList === list.id}
+            onClick={() => setActiveList(list.id)}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              activeList === list.id
+                ? "bg-white text-primary-700 shadow-sm dark:bg-gray-700 dark:text-primary-300"
+                : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            }`}
           >
-            <Plus className="w-5 h-5 mr-2" />
-            Add Customer
+            {list.label}
+            <span className="ml-2 text-xs opacity-70">{list.count}</span>
           </button>
-        </div>
+        ))}
       </div>
 
       <SearchInput
         value={searchTerm}
         onChange={setSearchTerm}
-        placeholder="Search customers..."
+        placeholder={
+          activeList === "guests"
+            ? "Search guest customers..."
+            : "Search customers..."
+        }
       />
 
       <Modal
@@ -639,11 +880,105 @@ export default function Customers() {
         )}
       </Modal>
 
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
+      {activeList === "guests" ? (
+        guestLoading ? (
+          <LoadingSpinner className="h-64" />
+        ) : guestLoadError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-error-200 bg-error-50 p-4 text-sm text-error-700"
+          >
+            Guest customers could not be loaded.
+          </div>
+        ) : total === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No guest customers yet"
+            searchTerm={searchTerm}
+            description={
+              searchTerm
+                ? "Try a different search term"
+                : "Existing customers and names entered during sales appear here until made permanent"
+            }
+          />
+        ) : (
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50">
+                    <th className="px-4 py-3 text-left font-semibold text-gray-600">
+                      Guest customer
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold text-gray-600">
+                      Sales
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold text-gray-600">
+                      Balance
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold text-gray-600">
+                              Last sale
+                    </th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">
+                              Actions
+                            </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {paginated.map((customer) => (
+                    <tr
+                      key={customer.name.toLowerCase()}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-4 py-3 font-medium text-gray-900">
+                        {customer.name}
+                      </td>
+                      <td className="px-4 py-3 text-right text-gray-600">
+                        {customer.salesCount}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <span
+                          className={`font-semibold ${
+                            customer.balance > 0
+                              ? "text-warning-600"
+                              : "text-accent-600"
+                          }`}
+                        >
+                          {customer.balance > 0
+                            ? `₹${formatNumber2(customer.balance)}`
+                            : "Cleared ✓"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right text-gray-600">
+                        {customer.lastSaleDate
+                          ? formatDateShort(customer.lastSaleDate)
+                          : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmPromote(customer)}
+                          disabled={promoting}
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-primary-50 disabled:opacity-50 dark:text-primary-300 dark:hover:bg-primary-900/30"
+                        >
+                          <UserCheck className="h-4 w-4" />
+                          Make Permanent
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      ) : (
+        <>
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50">
                 {col("name") && (
                   <th className="text-left px-4 py-3 font-semibold text-gray-600">
                     Name
@@ -672,10 +1007,10 @@ export default function Customers() {
                 <th className="text-right px-4 py-3 font-semibold text-gray-600">
                   Actions
                 </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {paginated.map((customer) => (
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {paginated.map((customer) => (
                 <tr
                   key={customer.id}
                   className="hover:bg-gray-50 transition-colors"
@@ -786,19 +1121,36 @@ export default function Customers() {
                     </div>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {total === 0 && (
+            <EmptyState
+              icon={Users}
+              title="No permanent customers yet"
+              searchTerm={searchTerm}
+              description={
+                searchTerm
+                  ? "Try a different search term"
+                  : "Click Add Customer to get started"
+              }
+            />
+          )}
+        </>
+      )}
 
-      <Pagination
-        currentPage={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        totalItems={total}
-        label="customers"
-      />
+      {total > 0 &&
+        (activeList === "customers" || (!guestLoading && !guestLoadError)) && (
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          totalItems={total}
+          label={activeList === "guests" ? "guest customers" : "customers"}
+        />
+        )}
 
       {ledgerCustomer && (
         <CustomerLedger
@@ -815,18 +1167,16 @@ export default function Customers() {
         />
       )}
 
-      {total === 0 && (
-        <EmptyState
-          icon={Users}
-          title="No customers added yet"
-          searchTerm={searchTerm}
-          description={
-            searchTerm
-              ? "Try a different search term"
-              : "Click Add Customer to get started"
-          }
+      {confirmPromote && (
+        <ConfirmModal
+          message={`Make ${confirmPromote.name} permanent and link their existing guest sales to the permanent customer record?`}
+          confirmLabel="Make Permanent"
+          danger={false}
+          onConfirm={() => handleMakePermanent(confirmPromote)}
+          onCancel={() => setConfirmPromote(null)}
         />
       )}
+
     </div>
   );
 }

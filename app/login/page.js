@@ -30,14 +30,14 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Image
-            src="/kapas-textiles-logo.png"
-            alt="Kapas Textiles — The Fabric of Excellence"
-            width={2172}
-            height={724}
+            src="/riyaz-horizontal.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
             priority
             className="mx-auto mb-5 h-auto w-full max-w-[310px]"
           />
-          <h1 className="sr-only">Kapas Textiles</h1>
+          <h1 className="sr-only">RIYAZ Textiles</h1>
           <p className="text-sm font-medium text-primary-800">
             Sign in to your workspace
           </p>

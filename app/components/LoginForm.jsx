@@ -25,14 +25,14 @@ export default function LoginForm() {
       <div className="bg-white rounded-2xl shadow-lg shadow-primary-900/5 border border-gold-100 w-full max-w-sm p-6 sm:p-8">
         <div className="mb-6 text-center">
           <Image
-            src="/kapas-textiles-logo.png"
-            alt="Kapas Textiles — The Fabric of Excellence"
-            width={2172}
-            height={724}
+            src="/riyaz-horizontal.png"
+            alt="RIYAZ Textiles"
+            width={2578}
+            height={754}
             priority
             className="mx-auto mb-4 h-auto w-full max-w-[280px]"
           />
-          <h1 className="sr-only">Kapas Textiles</h1>
+          <h1 className="sr-only">RIYAZ Textiles</h1>
           <p className="text-sm font-medium text-primary-800">Sign in to your workspace</p>
         </div>
 

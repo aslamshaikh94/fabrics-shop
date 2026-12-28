@@ -63,6 +63,7 @@ export default function SaleForm({
   onSaved,
   fabrics: allFabrics,
   customers: allCustomers,
+  guestCustomers,
   customerDues,
   partners: partnersList = [],
 }) {
@@ -598,6 +599,7 @@ export default function SaleForm({
               setFormData({ ...formData, ...v })
             }
             customers={allCustomers}
+            guestCustomers={guestCustomers}
             label="Customer"
             enterKeyHint="next"
           />

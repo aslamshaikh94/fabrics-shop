@@ -258,7 +258,7 @@ export async function exportBackup() {
         version: "1.2",
         timestamp: new Date().toISOString(),
         date: timestamp,
-        appName: "Fabrics Shop",
+        appName: "RIYAZ Textiles",
       },
       data: {
         suppliers: suppliers.data || [],
@@ -307,7 +307,7 @@ export function downloadBackup(backup) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `fabrics-shop-backup-${backup.metadata.date}.json`;
+  a.download = `riyaz-textiles-backup-${backup.metadata.date}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -192,7 +192,7 @@ export default function BackupRestore() {
           <div className="flex justify-between">
             <span className="text-gray-600">File name:</span>
             <span className="font-medium text-xs">
-              fabrics-shop-backup-{new Date().toISOString().split("T")[0]}.json
+              riyaz-textiles-backup-{new Date().toISOString().split("T")[0]}.json
             </span>
           </div>
         </div>

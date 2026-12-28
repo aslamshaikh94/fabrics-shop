@@ -126,7 +126,10 @@ export default function Sales() {
           .select("id, sale_group_id, customer_id, customer_name, fabric_id, fabric_name, meters, price_per_meter, cost_price_per_meter, total_amount, discount_amount, paid_amount, remaining_amount, margin, payment_type, sale_date, notes, invoice_url, created_at")
           .order("sale_date", { ascending: false })
           .order("created_at", { ascending: false }),
-        supabase.from("customers").select("id, name").order("name"),
+        supabase
+          .from("customers")
+          .select("id, name, is_permanent")
+          .order("name"),
         supabase.from("fabrics").select("id, name, available_meters, purchase_price_per_meter, selling_price_per_meter").order("name"),
         supabase.from("partners").select("id,name").eq("is_active", true).order("name"),
         supabase.from("partners").select("id,name").eq("is_active", true).order("name"),
@@ -174,7 +177,10 @@ export default function Sales() {
           .select("id, sale_group_id, customer_id, customer_name, fabric_id, fabric_name, meters, price_per_meter, cost_price_per_meter, total_amount, discount_amount, paid_amount, remaining_amount, margin, payment_type, sale_date, notes, invoice_url, created_at")
           .order("sale_date", { ascending: false })
           .order("created_at", { ascending: false }),
-        supabase.from("customers").select("id, name").order("name"),
+        supabase
+          .from("customers")
+          .select("id, name, is_permanent")
+          .order("name"),
       ]);
       if (salesRes.error) throw salesRes.error;
       if (customersRes.error) throw customersRes.error;
@@ -672,6 +678,31 @@ export default function Sales() {
     );
   }, [customers, sales]);
 
+  const guestCustomers = useMemo(() => {
+    const savedNames = new Set(
+      customers.map((customer) => customer.name.trim().toLowerCase()),
+    );
+    const guestsByName = new Map();
+
+    for (const sale of sales) {
+      const name = sale.customer_name?.trim();
+      if (
+        sale.customer_id ||
+        !name ||
+        name.toLowerCase() === "walk-in customer" ||
+        savedNames.has(name.toLowerCase())
+      ) {
+        continue;
+      }
+      const key = name.toLowerCase();
+      if (!guestsByName.has(key)) guestsByName.set(key, { name });
+    }
+
+    return [...guestsByName.values()].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }, [customers, sales]);
+
   if (loading) {
     return <LoadingSpinner className="h-64" />;
   }
@@ -784,6 +815,7 @@ export default function Sales() {
           }}
           fabrics={fabrics}
           customers={customers}
+          guestCustomers={guestCustomers}
           customerDues={customerDues}
         />
       )}
@@ -1223,6 +1255,7 @@ export default function Sales() {
           group={selectedGroupForDetails}
           fabrics={fabrics}
           customers={customers}
+          guestCustomers={guestCustomers}
           partners={partners}
           onSaleUpdated={handleSaleUpdated}
           onViewPayments={handleViewPayments}

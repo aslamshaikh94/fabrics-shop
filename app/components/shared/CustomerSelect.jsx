@@ -1,11 +1,12 @@
 "use client";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ChevronDown, X } from "lucide-react";
 
 export default function CustomerSelect({
   value,
   onChange,
   customers,
+  guestCustomers = [],
   label = "Customer",
   enterKeyHint,
 }) {
@@ -22,11 +23,23 @@ export default function CustomerSelect({
   }, []);
 
   const displayValue = open ? search : value.customer_name || "";
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return customers;
-    return customers.filter((c) => c.name.toLowerCase().includes(q));
-  }, [customers, search]);
+  const query = displayValue.trim().toLowerCase();
+  const optionsByName = new Map();
+  for (const customer of customers) {
+    optionsByName.set(customer.name.trim().toLowerCase(), {
+      ...customer,
+      isGuest: !customer.is_permanent,
+    });
+  }
+  for (const customer of guestCustomers) {
+    const key = customer.name.trim().toLowerCase();
+    if (!optionsByName.has(key)) {
+      optionsByName.set(key, { ...customer, isGuest: true });
+    }
+  }
+  const filtered = [...optionsByName.values()].filter((customer) =>
+    customer.name.toLowerCase().includes(query),
+  );
 
   return (
     <div
@@ -54,7 +67,7 @@ export default function CustomerSelect({
           placeholder="Choose a customer or enter a guest name"
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {value.customer_id && (
+          {(value.customer_id || value.customer_name) && (
             <button
               type="button"
               onClick={() => {
@@ -72,25 +85,42 @@ export default function CustomerSelect({
           <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto py-1">
             {filtered.map((c) => (
               <button
-                key={c.id}
+                key={c.isGuest ? `guest-${c.name.toLowerCase()}` : c.id}
                 type="button"
                 onClick={() => {
-                  onChange({ ...value, customer_id: c.id, customer_name: c.name });
+                  onChange({
+                    ...value,
+                    customer_id: c.id || "",
+                    customer_name: c.name,
+                  });
                   setSearch(c.name);
                   setOpen(false);
                 }}
                 className={`w-full text-left px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm ${
-                  value.customer_id === c.id ? "bg-primary-50 text-primary-700 font-medium" : ""
+                  c.id && value.customer_id === c.id
+                    ? "bg-primary-50 text-primary-700 font-medium"
+                    : ""
                 }`}
               >
-                {c.name}
+                <span>{c.name}</span>
+                {c.isGuest && (
+                  <span className="float-right text-xs text-gray-400">
+                    Guest
+                  </span>
+                )}
               </button>
             ))}
-            {search && !customers.some((c) => c.name.toLowerCase() === search.toLowerCase()) && (
+            {search &&
+              !customers.some(
+                (c) => c.name.toLowerCase() === search.toLowerCase(),
+              ) &&
+              !guestCustomers.some(
+                (c) => c.name.toLowerCase() === search.toLowerCase(),
+              ) && (
               <div className="px-3 py-2 text-xs text-gray-400 italic">
                 Guest name will be saved on this sale only
               </div>
-            )}
+              )}
           </div>
         )}
       </div>
